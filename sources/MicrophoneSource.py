@@ -16,16 +16,24 @@ REQUESTED_BLOCKSIZE = 512
 class MicrophoneSource(IDataSource):
     def __init__(self, device=None, sample_rate=REQUESTED_SAMPLE_RATE, blocksize=REQUESTED_BLOCKSIZE,
                  dtype='float32', name='Microphone'):
+
+        # Set the sample rate to the OS default device. Gets overriden on start.
+        device_info = sd.query_devices(kind='input')
+        self.sample_rate = device_info['default_samplerate']
+
+        # Sample rate which was requested explicitly.
         self._requested_sample_rate = sample_rate
-        self.sample_rate = None # Known at start.
+
+        # Straming meta data.
+        self._stream = None
         self.blocksize = blocksize
-        self.channels = 1
-        self.device = device
         self.dtype = dtype
+        self.channels = 1
+
+        # Device data.
+        self.device = device
         self.name = name
 
-        # Data stream.
-        self._stream = None
 
     def start(self, on_data):
         def callback(indata, frames, time_info, status):
@@ -60,6 +68,7 @@ class MicrophoneSource(IDataSource):
             self._stream.close()
 
             self._stream = None
+
 
     @property
     def is_running(self) -> bool:

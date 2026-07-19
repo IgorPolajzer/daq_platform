@@ -41,6 +41,7 @@ class RingBuffer:
             self._write_pos = end_position % self._capacity
             self._total_written += block_size
 
+
     def read_latest(self, n: int) -> np.ndarray:
         with self._lock:
             fill = min(self._total_written, self._capacity)
