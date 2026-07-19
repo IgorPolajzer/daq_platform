@@ -7,6 +7,7 @@ from core.RingBuffer import RingBuffer
 from ui.components.plots.IPlotView import IPlotView
 from ui.components.plots.WindowInset import WindowInset
 from ui.components.types.WindowFunction import WindowFunction
+from ui.components.types.constants import INIT_DISPLAY_SECONDS
 
 
 class Spectrogram(IPlotView):
@@ -15,7 +16,7 @@ class Spectrogram(IPlotView):
         super().__init__(buffer, sample_rate, "Spectogram (STFT)", "Time [s]", "Frequency  [Hz]", parent)
 
         # STFT parameters.
-        self.stft_size = int(5 * self._sample_rate) # 5 seconds
+        self.stft_size = int(INIT_DISPLAY_SECONDS * self._sample_rate)
         self._window_function = WindowFunction.HAMMING
         self._window_length = 1024
         self._overlap_percent = 50
@@ -32,7 +33,7 @@ class Spectrogram(IPlotView):
         self._window_inset = WindowInset(self._plot_widget)
         self._rebuild_window()
 
-        self._duration_label = QLabel(f"STFT length: {self.stft_size} s")
+        self._duration_label = QLabel(f"STFT length: {INIT_DISPLAY_SECONDS} s")
         self._info_row.addWidget(self._duration_label)
 
 
@@ -54,6 +55,11 @@ class Spectrogram(IPlotView):
 
         self._image.setImage(Sxx_db.T, autoLevels=True)
         self._image.setRect((0, 0, t[-1], f[-1]))
+
+
+    def set_display_seconds(self, seconds: int):
+        self.stft_size = int(seconds * self._sample_rate)
+        self._duration_label.setText(f"STFT length: {seconds} s")
 
 
     def set_window(self, window: WindowFunction):

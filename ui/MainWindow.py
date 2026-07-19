@@ -34,6 +34,7 @@ class MainWindow(QMainWindow):
         control_panel.fft_size_changed.connect(frequency_domain.set_fft_size)
         control_panel.fft_window_changed.connect(frequency_domain.set_window)
         control_panel.stft_window_changed.connect(spectrogram.set_window)
+        control_panel.stft_time_domain_changed.connect(spectrogram.set_display_seconds)
         control_panel.stft_window_length_changed.connect(spectrogram.set_window_length)
         control_panel.stft_nfft_changed.connect(spectrogram.set_nfft)
         control_panel.stft_overlap_changed.connect(spectrogram.set_overlap)

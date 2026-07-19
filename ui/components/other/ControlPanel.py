@@ -11,6 +11,7 @@ class ControlPanel(QWidget):
     fft_size_changed = pyqtSignal(int)
     fft_window_changed = pyqtSignal(WindowFunction)
     stft_window_changed = pyqtSignal(WindowFunction)
+    stft_time_domain_changed = pyqtSignal(int)
     stft_window_length_changed = pyqtSignal(int)
     stft_nfft_changed = pyqtSignal(int)
     stft_overlap_changed = pyqtSignal(int)
@@ -116,6 +117,17 @@ class ControlPanel(QWidget):
         self.stft_overlap_slider.valueChanged.connect(lambda value: overlap_label.setText(f"{value} %"))
         self.stft_overlap_slider.valueChanged.connect(self.stft_overlap_changed)
 
+        # Displayed seconds setting.
+        self._stft_time_domain_slider = QSlider(Qt.Orientation.Horizontal)
+        self._stft_time_domain_slider.setRange(1, BUFFER_SECONDS)
+        self._stft_time_domain_slider.setValue(INIT_DISPLAY_SECONDS)
+        self._stft_time_domain_slider.setTickInterval(1)
+        self._stft_time_domain_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
+
+        stft_time_domain_label = QLabel(f"{INIT_DISPLAY_SECONDS} s")
+        self._stft_time_domain_slider.valueChanged.connect(lambda value: stft_time_domain_label.setText(f"{value} s"))
+        self._stft_time_domain_slider.valueChanged.connect(self.stft_time_domain_changed)
+
         # Append settings.
         layout.addRow("Window function:", self._stft_window_combo)
         layout.addRow("Window length:", self._stft_window_length_combo)
@@ -123,6 +135,8 @@ class ControlPanel(QWidget):
         layout.addRow("", nfft_note)
         layout.addRow("Window overlap:", self.stft_overlap_slider)
         layout.addRow("", overlap_label)
+        layout.addRow("Displayed seconds:", self._stft_time_domain_slider)
+        layout.addRow("", stft_time_domain_label)
 
         return tab
 
@@ -150,6 +164,10 @@ class ControlPanel(QWidget):
     @property
     def stft_overlap(self) -> int:
         return self.stft_overlap_slider.value()
+
+    @property
+    def stft_time_domain_slider(self) -> int:
+        return self._stft_time_domain_slider.value()
 
     @property
     def time_domain_slider(self) -> int:
