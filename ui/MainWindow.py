@@ -1,11 +1,12 @@
 from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QMainWindow, QVBoxLayout, QWidget, QGridLayout
+from PyQt6.QtWidgets import QMainWindow, QWidget, QGridLayout
 
 from core.RingBuffer import RingBuffer
 from sources.IDataSource import IDataSource
-from ui.components.FrequencyDomain import FrequencyDomain
-from ui.components.Spectrogram import Spectrogram
-from ui.components.TimeDomain import TimeDomain
+from ui.components.other.ControlPanel import ControlPanel
+from ui.components.plots.FrequencyDomain import FrequencyDomain
+from ui.components.plots.Spectrogram import Spectrogram
+from ui.components.plots.TimeDomain import TimeDomain
 
 # ~30 FPS.
 UPDATE_INTERVAL_MS = 33
@@ -17,29 +18,30 @@ class MainWindow(QMainWindow):
         self._source = source
 
         # Styles
-        self.setStyleSheet("IPlotView { border: 1px solid #555; }")
+        self.setStyleSheet("IPlotView { border: 2.5px solid #555; }")
 
         self.setWindowTitle("DAQ Platform")
         self.resize(1000, 500)
 
-        self._time_domain = TimeDomain(buffer, source.sample_rate)
-        self._frequency_domain = FrequencyDomain(buffer, source.sample_rate)
-        self._spectrogram = Spectrogram(buffer, source.sample_rate)
+        time_domain = TimeDomain(buffer, source.sample_rate)
+        frequency_domain = FrequencyDomain(buffer, source.sample_rate)
+        spectrogram = Spectrogram(buffer, source.sample_rate)
+        control_panel = ControlPanel()
 
         central = QWidget()
         layout = QGridLayout(central)
 
-        layout.addWidget(self._time_domain, 0, 0)
-        layout.addWidget(self._frequency_domain, 0, 1)
-        layout.addWidget(self._spectrogram, 1, 0)
-        # layout.addWidget(self._controls, 1, 1)  # bottom right
+        layout.addWidget(time_domain, 0, 0)
+        layout.addWidget(frequency_domain, 0, 1)
+        layout.addWidget(spectrogram, 1, 0)
+        layout.addWidget(control_panel, 1, 1)  # bottom right
 
         self.setCentralWidget(central)
 
         self._timer = QTimer(self)
-        self._timer.timeout.connect(self._time_domain.update_plot)
-        self._timer.timeout.connect(self._frequency_domain.update_plot)
-        self._timer.timeout.connect(self._spectrogram.update_plot)
+        self._timer.timeout.connect(time_domain.update_plot)
+        self._timer.timeout.connect(frequency_domain.update_plot)
+        self._timer.timeout.connect(spectrogram.update_plot)
         self._timer.start(UPDATE_INTERVAL_MS)
 
 

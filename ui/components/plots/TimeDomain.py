@@ -2,7 +2,7 @@ import numpy as np
 from PyQt6.QtWidgets import QLabel
 
 from core.RingBuffer import RingBuffer
-from ui.components.IPlotView import IPlotView
+from ui.components.plots.IPlotView import IPlotView
 from ui.constants import DISPLAY_SECONDS
 
 class TimeDomain(IPlotView):

@@ -40,7 +40,6 @@ class MicrophoneSource(IDataSource):
             if status.input_overflow:
                 pass                  # TODO: count this (Day 3 metrics)
             data_to_write = indata[:, 0].copy()
-            print(data_to_write)
             on_data(data_to_write)
 
         self._stream = sd.InputStream(

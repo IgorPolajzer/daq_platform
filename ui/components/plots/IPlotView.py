@@ -13,6 +13,7 @@ class IPlotView(QWidget):
         self._buffer = buffer
         self._sample_rate = sample_rate
 
+        self.setStyleSheet("padding: 8px;")
         self._plot_widget = pg.PlotWidget()
         self._plot_widget.setLabel('top', title)
         self._plot_widget.setLabel('bottom', x_label)
