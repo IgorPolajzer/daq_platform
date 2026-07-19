@@ -1,17 +1,16 @@
 import numpy as np
 import pyqtgraph as pg
-from PyQt6.QtWidgets import QWidget, QLabel, QHBoxLayout, QVBoxLayout
+from PyQt6.QtWidgets import QLabel
 from scipy.signal import spectrogram
 
 from core.RingBuffer import RingBuffer
+from ui.components.IPlotView import IPlotView
 
 
-class Spectrogram(QWidget):
+class Spectrogram(IPlotView):
 
     def __init__(self, buffer: RingBuffer, sample_rate: float, parent=None):
-        super().__init__(parent)
-        self._buffer = buffer
-        self._sample_rate = sample_rate
+        super().__init__(buffer, sample_rate, "Spectogram (STFT)", "Time [s]", "Frequency  [Hz]", parent)
 
         # STFT parameters.
         # TODO make parametes safe for input (e.g. window overlap in %)
@@ -21,12 +20,6 @@ class Spectrogram(QWidget):
         self._window_overlap = 512
         self._nfft = 1024
 
-        self._plot_widget = pg.PlotWidget()
-        self._plot_widget.setLabel('top', "Spectogram (STFT)")
-        self._plot_widget.setLabel('bottom', "Time [s]")
-        self._plot_widget.setLabel('left', "Frequency  [Hz]")
-        self._plot_widget.setMouseEnabled(x=False, y=False)
-
         self._image = pg.ImageItem()
         self._plot_widget.addItem(self._image)
 
@@ -34,14 +27,7 @@ class Spectrogram(QWidget):
         self._image.setLookupTable(colormap.getLookupTable())
 
         self._duration_label = QLabel(f"STFT length: {self.stft_size} s")
-
-        info_row = QHBoxLayout()
-        info_row.addWidget(self._duration_label)
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self._plot_widget)
-        layout.addLayout(info_row)
+        self._info_row.addWidget(self._duration_label)
 
 
     def update_plot(self):

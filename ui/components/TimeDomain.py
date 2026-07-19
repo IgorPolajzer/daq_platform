@@ -1,39 +1,25 @@
 import numpy as np
-import pyqtgraph as pg
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QLabel
 
 from core.RingBuffer import RingBuffer
+from ui.components.IPlotView import IPlotView
 from ui.constants import DISPLAY_SECONDS
 
-class TimeDomain(QWidget):
+class TimeDomain(IPlotView):
 
     def __init__(self, buffer: RingBuffer, sample_rate: float, parent=None):
-        super().__init__(parent)
-        self._buffer = buffer
-        self._sample_rate = sample_rate
+        super().__init__(buffer, sample_rate, "Time domain", "Time [s]", "Amplitude", parent)
         self._display_samples = int(DISPLAY_SECONDS * sample_rate)
 
-        self._plot_widget = pg.PlotWidget()
-        self._plot_widget.setLabel('top', "Time domain")
-        self._plot_widget.setLabel('bottom', "Time [s]")
-        self._plot_widget.setLabel('left', "Amplitude")
         self._plot_widget.setYRange(-1, 1)
-        self._plot_widget.setMouseEnabled(x=False, y=False)
-
         self._curve = self._plot_widget.plot(pen='c')
 
         self._rms_label = QLabel("RMS: --")
         self._rate_label = QLabel(f"Sampling frequency: {sample_rate:.0f} Hz")
 
-        info_row = QHBoxLayout()
-        info_row.addWidget(self._rms_label)
-        info_row.addStretch()
-        info_row.addWidget(self._rate_label)
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self._plot_widget)
-        layout.addLayout(info_row)
+        self._info_row.addWidget(self._rms_label)
+        self._info_row.addStretch()
+        self._info_row.addWidget(self._rate_label)
 
 
     def update_plot(self):
@@ -51,4 +37,3 @@ class TimeDomain(QWidget):
         # Display RMS.
         rms = np.sqrt(np.mean(signal ** 2))
         self._rms_label.setText(f"RMS: {rms:.4f}")
-
