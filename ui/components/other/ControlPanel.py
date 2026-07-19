@@ -9,7 +9,10 @@ from ui.components.types.constants import INIT_DISPLAY_SECONDS, BUFFER_SECONDS, 
 class ControlPanel(QWidget):
     time_domain_changed = pyqtSignal(int)
     fft_size_changed = pyqtSignal(int)
-    window_changed = pyqtSignal(WindowFunction)
+    fft_window_changed = pyqtSignal(WindowFunction)
+    stft_window_changed = pyqtSignal(WindowFunction)
+    stft_window_length_changed = pyqtSignal(int)
+    stft_nfft_changed = pyqtSignal(int)
     stft_overlap_changed = pyqtSignal(int)
 
     def __init__(self, parent=None):
@@ -62,7 +65,8 @@ class ControlPanel(QWidget):
         self._window_combo = QComboBox()
         for window in WindowFunction:
             self._window_combo.addItem(window.value, window)
-        self._window_combo.currentIndexChanged.connect(lambda: self.window_changed.emit(self._window_combo.currentData()))
+        self._window_combo.setCurrentText(WindowFunction.HAMMING.value)
+        self._window_combo.currentIndexChanged.connect(lambda: self.fft_window_changed.emit(self._window_combo.currentData()))
 
         # Append settings.
         layout.addRow("FFT size:", self._fft_size_combo)
@@ -75,9 +79,35 @@ class ControlPanel(QWidget):
         tab = QWidget()
         layout = QFormLayout(tab)
 
+        # Window type setting.
+        self._stft_window_combo = QComboBox()
+        for window in WindowFunction:
+            self._stft_window_combo.addItem(window.value, window)
+        self._stft_window_combo.setCurrentText(WindowFunction.HAMMING.value)
+        self._stft_window_combo.currentIndexChanged.connect(lambda: self.stft_window_changed.emit(self._stft_window_combo.currentData()))
+
+        # Window length setting (nperseg).
+        self._stft_window_length_combo = QComboBox()
+        for size in FFT_SIZES:
+            self._stft_window_length_combo.addItem(str(size), size)
+        self._stft_window_length_combo.setCurrentText("1024")
+        self._stft_window_length_combo.currentIndexChanged.connect(lambda: self.stft_window_length_changed.emit(self._stft_window_length_combo.currentData()))
+
+        # FFT length setting (nfft).
+        self._stft_nfft_combo = QComboBox()
+        for size in FFT_SIZES:
+            self._stft_nfft_combo.addItem(str(size), size)
+        self._stft_nfft_combo.setCurrentText("1024")
+        self._stft_nfft_combo.currentIndexChanged.connect(lambda: self.stft_nfft_changed.emit(self._stft_nfft_combo.currentData()))
+
+        nfft_note = QLabel("An FFT length below the window length is padded up to the window length.")
+        nfft_note.setStyleSheet("color: #888; font-size: 10px;")
+        nfft_note.setWordWrap(True)
+        self._stft_nfft_combo.setToolTip(nfft_note.text())
+
         # Window overlap setting.
         self.stft_overlap_slider = QSlider(Qt.Orientation.Horizontal)
-        self.stft_overlap_slider.setRange(0, 100)
+        self.stft_overlap_slider.setRange(0, 90)
         self.stft_overlap_slider.setValue(50)
         self.stft_overlap_slider.setTickInterval(1)
         self.stft_overlap_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
@@ -87,6 +117,10 @@ class ControlPanel(QWidget):
         self.stft_overlap_slider.valueChanged.connect(self.stft_overlap_changed)
 
         # Append settings.
+        layout.addRow("Window function:", self._stft_window_combo)
+        layout.addRow("Window length:", self._stft_window_length_combo)
+        layout.addRow("FFT length:", self._stft_nfft_combo)
+        layout.addRow("", nfft_note)
         layout.addRow("Window overlap:", self.stft_overlap_slider)
         layout.addRow("", overlap_label)
 
@@ -102,8 +136,20 @@ class ControlPanel(QWidget):
         return self._window_combo.currentData()
 
     @property
+    def stft_window_function(self) -> WindowFunction:
+        return self._stft_window_combo.currentData()
+
+    @property
+    def stft_window_length(self) -> int:
+        return self._stft_window_length_combo.currentData()
+
+    @property
+    def stft_nfft(self) -> int:
+        return self._stft_nfft_combo.currentData()
+
+    @property
     def stft_overlap(self) -> int:
-        return self.stft_overlap_changed.value()
+        return self.stft_overlap_slider.value()
 
     @property
     def time_domain_slider(self) -> int:

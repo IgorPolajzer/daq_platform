@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import QLabel
 
 from core.RingBuffer import RingBuffer
 from ui.components.plots.IPlotView import IPlotView
+from ui.components.plots.WindowInset import WindowInset
 from ui.components.types.WindowFunction import WindowFunction
 
 
@@ -11,14 +12,18 @@ class FrequencyDomain(IPlotView):
     def __init__(self, buffer: RingBuffer, sample_rate: float, parent=None):
         super().__init__(buffer, sample_rate, "Frequency domain", "Frequency [Hz]", "Magnitude [dB]", parent)
         self._fft_size = 4096
+        self._window_function = WindowFunction.HAMMING
 
-        self._window = np.hanning(self._fft_size)
         self._freq_axis = np.fft.rfftfreq(self._fft_size, d=1.0 / self._sample_rate)
 
         self._curve = self._plot_widget.plot(pen='c')
 
         self._rate_label = QLabel(f"Frequency resolution: {self._sample_rate / self._fft_size:.0f} Hz")
         self._info_row.addWidget(self._rate_label)
+
+        # Window preview.
+        self._window_inset = WindowInset(self._plot_widget)
+        self._rebuild_window()
 
 
     def update_plot(self):
@@ -37,16 +42,16 @@ class FrequencyDomain(IPlotView):
 
 
     def set_fft_size(self, fft_size: int):
-        try:
-            self._fft_size = fft_size
-            self._window = np.hanning(self._fft_size)
-            self._freq_axis = np.fft.rfftfreq(self._fft_size, d=1.0 / self._sample_rate)
-        except Exception:
-            self._fft_size = 4096
-            self._window = np.hanning(self._fft_size)
-            self._freq_axis = np.fft.rfftfreq(self._fft_size, d=1.0 / self._sample_rate)
+        self._fft_size = fft_size
+        self._freq_axis = np.fft.rfftfreq(self._fft_size, d=1.0 / self._sample_rate)
+        self._rebuild_window()
 
 
     def set_window(self, window: WindowFunction):
-        window = WindowFunction.determine_window(window)
-        self._window = window(self._fft_size)
+        self._window_function = window
+        self._rebuild_window()
+
+
+    def _rebuild_window(self):
+        self._window = self._window_function.determine_window()(self._fft_size)
+        self._window_inset.set_window(self._window_function)

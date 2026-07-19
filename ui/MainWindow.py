@@ -32,7 +32,11 @@ class MainWindow(QMainWindow):
         # Connect the control panel.
         control_panel.time_domain_changed.connect(time_domain.set_display_seconds)
         control_panel.fft_size_changed.connect(frequency_domain.set_fft_size)
-        control_panel.window_changed.connect(frequency_domain.set_window)
+        control_panel.fft_window_changed.connect(frequency_domain.set_window)
+        control_panel.stft_window_changed.connect(spectrogram.set_window)
+        control_panel.stft_window_length_changed.connect(spectrogram.set_window_length)
+        control_panel.stft_nfft_changed.connect(spectrogram.set_nfft)
+        control_panel.stft_overlap_changed.connect(spectrogram.set_overlap)
 
         # Main widget.
         central = QWidget()
