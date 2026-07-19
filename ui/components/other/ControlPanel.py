@@ -1,18 +1,9 @@
-from enum import Enum
-
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QComboBox, QFormLayout, QLabel, QSlider, QTabWidget, QVBoxLayout, QWidget, QHBoxLayout,
-)
+    QComboBox, QFormLayout, QLabel, QSlider, QTabWidget, QVBoxLayout, QWidget, )
 
-FFT_SIZES = [256, 512, 1024, 2048, 4096, 8192]
-
-
-class WindowFunction(Enum):
-    HANN = "Hann"
-    HAMMING = "Hamming"
-    BLACKMAN = "Blackman"
-    RECTANGULAR = "Rectangular"
+from ui.components.types.WindowFunction import WindowFunction
+from ui.components.types.constants import INIT_DISPLAY_SECONDS, BUFFER_SECONDS, FFT_SIZES
 
 
 class ControlPanel(QWidget):
@@ -38,16 +29,18 @@ class ControlPanel(QWidget):
         tab = QWidget()
         layout = QFormLayout(tab)
 
+        # Time domain setting.
         self._time_domain_slider = QSlider(Qt.Orientation.Horizontal)
-        self._time_domain_slider.setRange(0, 60)
-        self._time_domain_slider.setValue(5)
+        self._time_domain_slider.setRange(1, BUFFER_SECONDS)
+        self._time_domain_slider.setValue(INIT_DISPLAY_SECONDS)
         self._time_domain_slider.setTickInterval(1)
         self._time_domain_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
 
-        time_domain_label = QLabel("5 s")
+        time_domain_label = QLabel(f"{INIT_DISPLAY_SECONDS} s")
         self._time_domain_slider.valueChanged.connect(lambda value: time_domain_label.setText(f"{value} s"))
         self._time_domain_slider.valueChanged.connect(self.time_domain_changed)
 
+        # Append settings.
         layout.addRow("Displayed seconds:", self._time_domain_slider)
         layout.addRow("", time_domain_label)
 
@@ -58,19 +51,20 @@ class ControlPanel(QWidget):
         tab = QWidget()
         layout = QFormLayout(tab)
 
+        # FFT size setting.
         self._fft_size_combo = QComboBox()
         for size in FFT_SIZES:
             self._fft_size_combo.addItem(str(size), size)
         self._fft_size_combo.setCurrentText("4096")
-        self._fft_size_combo.currentIndexChanged.connect(
-            lambda: self.fft_size_changed.emit(self._fft_size_combo.currentData()))
+        self._fft_size_combo.currentIndexChanged.connect(lambda: self.fft_size_changed.emit(self._fft_size_combo.currentData()))
 
+        # Window type setting.
         self._window_combo = QComboBox()
         for window in WindowFunction:
             self._window_combo.addItem(window.value, window)
-        self._window_combo.currentIndexChanged.connect(
-            lambda: self.window_changed.emit(self._window_combo.currentData()))
+        self._window_combo.currentIndexChanged.connect(lambda: self.window_changed.emit(self._window_combo.currentData()))
 
+        # Append settings.
         layout.addRow("FFT size:", self._fft_size_combo)
         layout.addRow("Window function:", self._window_combo)
 
@@ -81,18 +75,19 @@ class ControlPanel(QWidget):
         tab = QWidget()
         layout = QFormLayout(tab)
 
-        self._time_domain_slider = QSlider(Qt.Orientation.Horizontal)
-        self._time_domain_slider.setRange(0, 90)
-        self._time_domain_slider.setValue(50)
-        self._time_domain_slider.setTickInterval(10)
-        self._time_domain_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
+        # Window overlap setting.
+        self.stft_overlap_slider = QSlider(Qt.Orientation.Horizontal)
+        self.stft_overlap_slider.setRange(0, 100)
+        self.stft_overlap_slider.setValue(50)
+        self.stft_overlap_slider.setTickInterval(1)
+        self.stft_overlap_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
 
         overlap_label = QLabel("50 %")
-        self._time_domain_slider.valueChanged.connect(
-            lambda value: overlap_label.setText(f"{value} %"))
-        self._time_domain_slider.valueChanged.connect(self.stft_overlap_changed)
+        self.stft_overlap_slider.valueChanged.connect(lambda value: overlap_label.setText(f"{value} %"))
+        self.stft_overlap_slider.valueChanged.connect(self.stft_overlap_changed)
 
-        layout.addRow("Window overlap:", self._time_domain_slider)
+        # Append settings.
+        layout.addRow("Window overlap:", self.stft_overlap_slider)
         layout.addRow("", overlap_label)
 
         return tab
@@ -108,7 +103,7 @@ class ControlPanel(QWidget):
 
     @property
     def stft_overlap(self) -> int:
-        return self._time_domain_slider.value()
+        return self.stft_overlap_changed.value()
 
     @property
     def time_domain_slider(self) -> int:

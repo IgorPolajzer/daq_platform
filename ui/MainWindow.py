@@ -23,14 +23,22 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("DAQ Platform")
         self.resize(1000, 500)
 
+        # Init the plots.
         time_domain = TimeDomain(buffer, source.sample_rate)
         frequency_domain = FrequencyDomain(buffer, source.sample_rate)
         spectrogram = Spectrogram(buffer, source.sample_rate)
         control_panel = ControlPanel()
 
-        central = QWidget()
-        layout = QGridLayout(central)
+        # Connect the control panel.
+        control_panel.time_domain_changed.connect(time_domain.set_display_seconds)
+        control_panel.fft_size_changed.connect(frequency_domain.set_fft_size)
+        control_panel.window_changed.connect(frequency_domain.set_window)
 
+        # Main widget.
+        central = QWidget()
+
+        # Grid widget.
+        layout = QGridLayout(central)
         layout.addWidget(time_domain, 0, 0)
         layout.addWidget(frequency_domain, 0, 1)
         layout.addWidget(spectrogram, 1, 0)
@@ -38,6 +46,7 @@ class MainWindow(QMainWindow):
 
         self.setCentralWidget(central)
 
+        # Connect the plots to a QTimer (enable refresh rate).
         self._timer = QTimer(self)
         self._timer.timeout.connect(time_domain.update_plot)
         self._timer.timeout.connect(frequency_domain.update_plot)

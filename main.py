@@ -5,9 +5,7 @@ from PyQt6.QtWidgets import QApplication
 from core.RingBuffer import RingBuffer
 from sources.MicrophoneSource import MicrophoneSource
 from ui.MainWindow import MainWindow
-
-# Buffer holds this many seconds of audio history.
-BUFFER_SECONDS = 10
+from ui.components.types.constants import BUFFER_SECONDS
 
 if __name__ == '__main__':
     mic = MicrophoneSource()

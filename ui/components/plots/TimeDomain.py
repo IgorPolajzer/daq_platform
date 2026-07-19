@@ -3,13 +3,13 @@ from PyQt6.QtWidgets import QLabel
 
 from core.RingBuffer import RingBuffer
 from ui.components.plots.IPlotView import IPlotView
-from ui.constants import DISPLAY_SECONDS
+from ui.components.types.constants import INIT_DISPLAY_SECONDS
 
 class TimeDomain(IPlotView):
 
     def __init__(self, buffer: RingBuffer, sample_rate: float, parent=None):
         super().__init__(buffer, sample_rate, "Time domain", "Time [s]", "Amplitude", parent)
-        self._display_samples = int(DISPLAY_SECONDS * sample_rate)
+        self._display_samples = int(INIT_DISPLAY_SECONDS * sample_rate)
 
         self._plot_widget.setYRange(-1, 1)
         self._curve = self._plot_widget.plot(pen='c')
@@ -37,3 +37,7 @@ class TimeDomain(IPlotView):
         # Display RMS.
         rms = np.sqrt(np.mean(signal ** 2))
         self._rms_label.setText(f"RMS: {rms:.4f}")
+
+
+    def set_display_seconds(self, seconds: int):
+        self._display_samples = int(seconds * self._sample_rate)
