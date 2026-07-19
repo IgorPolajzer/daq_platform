@@ -1,32 +1,64 @@
 from sources.IDataSource import IDataSource
 import sounddevice as sd
 
+# Requested rate, not guaranteed — stream reports the actual rate on start (see self.sample_rate).
+# Human hearing ~20 kHz → Nyquist requires >40 kHz → margin gives the anti-aliasing
+# filter a realizable transition band → 44.1 kHz (also hardware-native, no OS resampling).
+REQUESTED_SAMPLE_RATE = 44100
+
+# ~11.6 ms per callback at 44.1 kHz.
+# Ceiling: must arrive well under the ~33 ms (30 FPS) GUI frame period so redraws see fresh data.
+# Floor: smaller blocks tighten the callback deadline → dropout risk under Python overhead.
+# 512 = loosest deadline that still feeds every frame.
+REQUESTED_BLOCKSIZE = 512
+
 
 class MicrophoneSource(IDataSource):
-    def __init__(self, device=None, sample_rate=44100, dtype='int16'):
-        self.sample_rate = sample_rate
+    def __init__(self, device=None, sample_rate=REQUESTED_SAMPLE_RATE, blocksize=REQUESTED_BLOCKSIZE,
+                 dtype='int16', name='Microphone'):
+        self._requested_sample_rate = sample_rate
+        self.sample_rate = None # Known at start.
+        self.blocksize = blocksize
+        self.channels = 1
         self.device = device
         self.dtype = dtype
-        self.recording = False
+        self.name = name
+
+        # Data stream.
+        self._stream = None
 
     def start(self, on_data):
-        print("Snemanje...")
-        signal_length = 1 # In seconds
-        sample_count = int(self.sample_rate * signal_length)
+        def callback(indata, frames, time_info, status):
+            if status.input_overflow:
+                pass                  # TODO: count this (Day 3 metrics)
+            on_data(indata[:, 0].copy())
 
-        self.recording = True
-        while self.recording:
-            # Should store to ring buffer
-            y = sd.rec(sample_count, samplerate=self.sample_rate, channels=self.channels, dtype=self.dtype)
-            sd.wait()
+        self._stream = sd.InputStream(
+            device=self.device,
+            samplerate=self._requested_sample_rate,
+            blocksize=self.blocksize,
+            channels=self.channels,
+            dtype=self.dtype,
+            callback=callback)
 
-        print("Končano")
+        # Start the stram.
+        self._stream.start()
+
+        # Store actual sample rate.
+        self.sample_rate = self._stream.samplerate
 
 
     def stop(self):
-        self.recording = False
+        if self._stream is not None:
 
+            # Stop the stream.
+            self._stream.stop()
+
+            # Close the stream.
+            self._stream.close()
+
+            self._stream = None
 
     @property
     def is_running(self) -> bool:
-        ...
+        return self._stream is not None

@@ -5,9 +5,9 @@ import numpy as np
 
 class IDataSource(ABC):
     # facts, valid after construction/open
-    sample_rate: float      # Hz, actual not nominal
-    channels: int           # fixed at 1 for now
-    name: str               # for the UI dropdown
+    sample_rate: float
+    channels: int
+    name: str
 
     def start(self, on_data: Callable[[np.ndarray], None]) -> None:
         """Begin streaming. Raises on failure."""
