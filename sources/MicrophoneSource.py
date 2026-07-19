@@ -15,7 +15,7 @@ REQUESTED_BLOCKSIZE = 512
 
 class MicrophoneSource(IDataSource):
     def __init__(self, device=None, sample_rate=REQUESTED_SAMPLE_RATE, blocksize=REQUESTED_BLOCKSIZE,
-                 dtype='int16', name='Microphone'):
+                 dtype='float32', name='Microphone'):
         self._requested_sample_rate = sample_rate
         self.sample_rate = None # Known at start.
         self.blocksize = blocksize
@@ -31,7 +31,9 @@ class MicrophoneSource(IDataSource):
         def callback(indata, frames, time_info, status):
             if status.input_overflow:
                 pass                  # TODO: count this (Day 3 metrics)
-            on_data(indata[:, 0].copy())
+            data_to_write = indata[:, 0].copy()
+            print(data_to_write)
+            on_data(data_to_write)
 
         self._stream = sd.InputStream(
             device=self.device,

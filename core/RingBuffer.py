@@ -1,44 +1,57 @@
-import numpy as np
+import threading
 
+import numpy as np
 
 class RingBuffer:
 
-    def __init__(self, capacity: int, dtype=np.int16):
+    def __init__(self, capacity: int, dtype=np.float32):
         self._capacity = capacity
-        self._buffer = np.empty(capacity, dtype=dtype)
+        self._dtype = dtype
+        self._data = np.empty(capacity, dtype=dtype)
 
-        self._head = 0
-        self._tail = 0
-        self._count = 0
+        self._write_pos = 0
+        self._total_written = 0
 
-    def enqueue(self, data):
-        if self.is_full():
-            # Wrap head around.
-            self._head = (self._head + 1) % self._capacity
-        else:
-            # Increment count when only when teh buffer is not full.
-            self._count += 1
-
-        # Add element
-        self._buffer[self._tail] = data
-        self._tail += (self._tail + 1) % self._capacity
+        self._lock = threading.Lock()
 
 
-    def dequeue(self) -> object:
-        if self.is_empty():
-            raise Exception("Cannot deque from Ring Buffer as it is already empty.")
+    def write(self, data_block: np.ndarray):
+        with self._lock:
+            block_size = len(data_block)
 
-        data = self._buffer[self._head]
-        self._buffer[self._head] = np.nan
-        self._head = (self._head + 1) % self._capacity
-        self._count -= 1
+            if block_size >= self._capacity:
+                # Only the last capacity samples survive.
+                self._data[:] = data_block[-self._capacity:]
+                self._write_pos = 0
+                self._total_written += block_size
+                return
 
-        return data
+            end_position = self._write_pos + block_size
+            remaining_space = self._capacity - self._write_pos
 
+            if block_size <= remaining_space:
+                self._data[self._write_pos:end_position] = data_block
+            else:
+                # A part of the block.
+                self._data[self._write_pos:] = data_block[:remaining_space]
 
-    def is_full(self):
-        return self._count >= self._capacity
+                # The wrap around.
+                self._data[:block_size - remaining_space] = data_block[remaining_space:]
 
+            self._write_pos = end_position % self._capacity
+            self._total_written += block_size
 
-    def is_empty(self):
-        return self._count == 0
+    def read_latest(self, n: int) -> np.ndarray:
+        with self._lock:
+            fill = min(self._total_written, self._capacity)
+            n = min(n, fill)
+            start = self._write_pos - n
+
+            if start >= 0:
+                data = self._data[start:self._write_pos]
+            else:
+                tail = self._data[start:]
+                head = self._data[:self._write_pos]
+                data = np.concatenate((tail, head))
+
+            return data.copy()
