@@ -1,16 +1,7 @@
 from sources.IDataSource import IDataSource
 import sounddevice as sd
 
-# Requested rate, not guaranteed — stream reports the actual rate on start (see self.sample_rate).
-# Human hearing ~20 kHz → Nyquist requires >40 kHz → margin gives the anti-aliasing
-# filter a realizable transition band → 44.1 kHz (also hardware-native, no OS resampling).
-REQUESTED_SAMPLE_RATE = 44100
-
-# ~11.6 ms per callback at 44.1 kHz.
-# Ceiling: must arrive well under the ~33 ms (30 FPS) GUI frame period so redraws see fresh data.
-# Floor: smaller blocks tighten the callback deadline → dropout risk under Python overhead.
-# 512 = loosest deadline that still feeds every frame.
-REQUESTED_BLOCKSIZE = 512
+from sources.constants import REQUESTED_SAMPLE_RATE, REQUESTED_BLOCKSIZE
 
 
 class MicrophoneSource(IDataSource):
@@ -39,8 +30,8 @@ class MicrophoneSource(IDataSource):
         def callback(indata, frames, time_info, status):
             if status.input_overflow:
                 pass                  # TODO: count this (Day 3 metrics)
-            data_to_write = indata[:, 0].copy()
-            on_data(data_to_write)
+            data_block = indata[:, 0].copy()
+            on_data(data_block)
 
         self._stream = sd.InputStream(
             device=self.device,

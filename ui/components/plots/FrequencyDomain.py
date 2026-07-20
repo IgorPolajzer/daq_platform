@@ -4,7 +4,7 @@ from PyQt6.QtWidgets import QLabel
 from core.RingBuffer import RingBuffer
 from ui.components.plots.IPlotView import IPlotView
 from ui.components.plots.WindowInset import WindowInset
-from ui.components.types.WindowFunction import WindowFunction
+from data_types.WindowFunction import WindowFunction
 
 
 class FrequencyDomain(IPlotView):

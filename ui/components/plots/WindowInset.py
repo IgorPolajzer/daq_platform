@@ -2,8 +2,8 @@ import numpy as np
 import pyqtgraph as pg
 from PyQt6.QtCore import QRectF
 
-from ui.components.types.WindowFunction import WindowFunction
-from ui.components.types.constants import INSET_WINDOW_WIDTH, INSET_WINDOW_HEIGHT, INSET_WINDOW_MARGIN, INSET_WINDOW_SAMPLES
+from data_types.WindowFunction import WindowFunction
+from data_types.constants import INSET_WINDOW_WIDTH, INSET_WINDOW_HEIGHT, INSET_WINDOW_MARGIN, INSET_WINDOW_SAMPLES
 
 
 class WindowInset:

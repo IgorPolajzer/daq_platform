@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import QLabel
 
 from core.RingBuffer import RingBuffer
 from ui.components.plots.IPlotView import IPlotView
-from ui.components.types.constants import INIT_DISPLAY_SECONDS
+from data_types.constants import INIT_DISPLAY_SECONDS
 
 class TimeDomain(IPlotView):
 
