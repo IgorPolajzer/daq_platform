@@ -3,7 +3,8 @@ from PyQt6.QtWidgets import (
     QComboBox, QFormLayout, QLabel, QSlider, QTabWidget, QVBoxLayout, QWidget, )
 
 from data_types.WindowFunction import WindowFunction
-from data_types.constants import INIT_DISPLAY_SECONDS, BUFFER_SECONDS, FFT_SIZES
+from data_types.constants import INIT_DISPLAY_SECONDS, BUFFER_SECONDS
+from ui.components.controls.constants import FFT_SIZES
 
 
 class ControlPanel(QWidget):
