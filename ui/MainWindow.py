@@ -1,4 +1,4 @@
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import QTimer, pyqtSignal
 from PyQt6.QtWidgets import QMainWindow, QWidget, QGridLayout
 
 from core.RingBuffer import RingBuffer
@@ -12,6 +12,7 @@ from ui.components.plots.TimeDomain import TimeDomain
 UPDATE_INTERVAL_MS = 33
 
 class MainWindow(QMainWindow):
+    back_requested = pyqtSignal()
 
     def __init__(self, source: IDataSource, buffer: RingBuffer):
         super().__init__()
@@ -39,6 +40,10 @@ class MainWindow(QMainWindow):
         control_panel.stft_nfft_changed.connect(spectrogram.set_nfft)
         control_panel.stft_overlap_changed.connect(spectrogram.set_overlap)
 
+        # Back to the start screen.
+        toolbar = self.addToolBar("Navigation")
+        toolbar.addAction("Back", self._on_back_clicked)
+
         # Main widget.
         central = QWidget()
 
@@ -57,6 +62,11 @@ class MainWindow(QMainWindow):
         self._timer.timeout.connect(frequency_domain.update_plot)
         self._timer.timeout.connect(spectrogram.update_plot)
         self._timer.start(UPDATE_INTERVAL_MS)
+
+
+    def _on_back_clicked(self):
+        self.back_requested.emit()
+        self.close()
 
 
     def closeEvent(self, event):
