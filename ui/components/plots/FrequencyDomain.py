@@ -10,7 +10,7 @@ from ui.components.types.WindowFunction import WindowFunction
 class FrequencyDomain(IPlotView):
 
     def __init__(self, buffer: RingBuffer, sample_rate: float, parent=None):
-        super().__init__(buffer, sample_rate, "Frequency domain", "Frequency [Hz]", "Magnitude [dB]", parent)
+        super().__init__(buffer, sample_rate, "Frequency domain (FFT)", "Frequency [Hz]", "Magnitude [dB]", parent)
         self._fft_size = 4096
         self._window_function = WindowFunction.HAMMING
 

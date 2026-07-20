@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import QMainWindow, QWidget, QGridLayout
 
 from core.RingBuffer import RingBuffer
 from sources.IDataSource import IDataSource
-from ui.components.other.ControlPanel import ControlPanel
+from ui.components.controls.ControlPanel import ControlPanel
 from ui.components.plots.FrequencyDomain import FrequencyDomain
 from ui.components.plots.Spectrogram import Spectrogram
 from ui.components.plots.TimeDomain import TimeDomain

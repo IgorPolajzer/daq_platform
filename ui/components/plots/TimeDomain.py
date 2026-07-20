@@ -15,9 +15,15 @@ class TimeDomain(IPlotView):
         self._curve = self._plot_widget.plot(pen='c')
 
         self._rms_label = QLabel("RMS: --")
+        self._peak_label = QLabel("Peak: --")
+        self._crest_label = QLabel("Crest factor: --")
         self._rate_label = QLabel(f"Sampling frequency: {sample_rate:.0f} Hz")
 
         self._info_row.addWidget(self._rms_label)
+        self._info_row.addStretch()
+        self._info_row.addWidget(self._peak_label)
+        self._info_row.addStretch()
+        self._info_row.addWidget(self._crest_label)
         self._info_row.addStretch()
         self._info_row.addWidget(self._rate_label)
 
@@ -37,6 +43,14 @@ class TimeDomain(IPlotView):
         # Display RMS.
         rms = np.sqrt(np.mean(signal ** 2))
         self._rms_label.setText(f"RMS: {rms:.4f}")
+
+        # Display the signal peak
+        peak = np.max(np.abs(signal))
+        self._peak_label.setText(f"Peak: {peak:.4f}")
+
+        # Display the crest factor (how "spiky" is the signal).
+        crest_factor = peak / rms if rms > 0 else 0
+        self._crest_label.setText(f"Crest factor: {crest_factor:.0f}")
 
 
     def set_display_seconds(self, seconds: int):
