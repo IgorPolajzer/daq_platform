@@ -13,7 +13,7 @@ class WindowInset:
         self._plot_widget = plot_widget
 
         self._view_box = pg.ViewBox(border=pg.mkPen(Colors.PLOT_BORDER), enableMouse=False, enableMenu=False)
-        self._view_box.setBackgroundColor((0, 0, 0, 180))
+        self._view_box.setBackgroundColor(Colors.PLOT_INSET_BACKGROUND)
         self._view_box.setRange(xRange=(0, 1), yRange=(-0.05, 1.1), padding=0)
         self._view_box.setZValue(10)
         plot_widget.scene().addItem(self._view_box)

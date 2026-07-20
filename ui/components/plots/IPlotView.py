@@ -12,6 +12,7 @@ class IPlotView(QWidget):
         super().__init__(parent)
         self._buffer = buffer
         self._sample_rate = sample_rate
+        self.setObjectName("panel")
 
         self._plot_widget = pg.PlotWidget()
         self._plot_widget.setLabel('top', title)

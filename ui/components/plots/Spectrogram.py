@@ -34,6 +34,7 @@ class Spectrogram(IPlotView):
         self._rebuild_window()
 
         self._duration_label = QLabel(f"STFT length: {INIT_DISPLAY_SECONDS} s")
+        self._duration_label.setObjectName("caption")
         self._info_row.addWidget(self._duration_label)
 
 

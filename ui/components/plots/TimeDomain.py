@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import QLabel
 
 from core.RingBuffer import RingBuffer
 from ui.components.plots.IPlotView import IPlotView
+from ui.theme import Colors
 from data_types.constants import INIT_DISPLAY_SECONDS
 
 class TimeDomain(IPlotView):
@@ -12,12 +13,15 @@ class TimeDomain(IPlotView):
         self._display_samples = int(INIT_DISPLAY_SECONDS * sample_rate)
 
         self._plot_widget.setYRange(-1, 1)
-        self._curve = self._plot_widget.plot(pen='c')
+        self._curve = self._plot_widget.plot(pen=Colors.ACCENT)
 
         self._rms_label = QLabel("RMS: --")
         self._peak_label = QLabel("Peak: --")
         self._crest_label = QLabel("Crest factor: --")
         self._rate_label = QLabel(f"Sampling frequency: {sample_rate:.0f} Hz")
+
+        for label in (self._rms_label, self._peak_label, self._crest_label, self._rate_label):
+            label.setObjectName("caption")
 
         self._info_row.addWidget(self._rms_label)
         self._info_row.addStretch()

@@ -1,31 +1,31 @@
+import pyqtgraph as pg
 from PyQt6.QtWidgets import QApplication
 
 
 class Colors:
 
-    # Surfaces
-    BACKGROUND = "#f4f5f7"
-    SURFACE = "#ffffff"
-    BORDER = "#e2e4e9"
+    # Surfaces (black and its subtones).
+    BACKGROUND = "#121317"
+    SURFACE = "#1c1e23"
+    BORDER = "#2e3138"
 
-    # Text
-    TEXT_PRIMARY = "#1c1e21"
-    TEXT_SECONDARY = "#8a8f98"
-    TEXT_MUTED = "#a3a8b3"
+    # Text (white and its subtones).
+    TEXT_PRIMARY = "#f5f6f7"
+    TEXT_SECONDARY = "#9a9da4"
+    TEXT_MUTED = "#6c6f77"
 
     # Brand accent, and its hover/pressed/tint variants.
     ACCENT = "#E06939"
     ACCENT_HOVER = "#E47E55"
     ACCENT_PRESSED = "#B0532D"
-    ACCENT_TINT_HOVER = "#FCF0EB"
-    ACCENT_TINT_PRESSED = "#F9E1D7"
+    ACCENT_TINT_HOVER = "#3F2C27"
+    ACCENT_TINT_PRESSED = "#57352A"
 
-    # Plot chrome (also used directly by pyqtgraph pens, which QSS can't reach).
-    PLOT_BORDER = "#555555"
+    # Plot chrome.
+    PLOT_BORDER = "#565a62"
+    PLOT_INSET_BACKGROUND = (46, 49, 56, 225)
 
 
-# Object names widgets can opt into to pick up a shared look, applied once at
-# the QApplication level (see apply_theme) so every window shares one style.
 STYLESHEET = f"""
 QWidget#screen {{
     background-color: {Colors.BACKGROUND};
@@ -35,6 +35,18 @@ QWidget#card {{
     background-color: {Colors.SURFACE};
     border: 1px solid {Colors.BORDER};
     border-radius: 18px;
+}}
+
+QWidget#panel {{
+    background-color: {Colors.SURFACE};
+    border: 1.5px solid {Colors.BORDER};
+}}
+IPlotView QLabel {{
+    padding: 4px;
+}}
+
+QLabel {{
+    color: {Colors.TEXT_PRIMARY};
 }}
 
 QLabel#heading {{
@@ -55,7 +67,7 @@ QLabel#caption {{
 
 QPushButton {{
     background-color: {Colors.ACCENT};
-    color: {Colors.SURFACE};
+    color: {Colors.TEXT_PRIMARY};
     border: none;
     border-radius: 8px;
     font-size: 14px;
@@ -81,14 +93,91 @@ QPushButton#secondaryButton:pressed {{
     background-color: {Colors.ACCENT_TINT_PRESSED};
 }}
 
-IPlotView {{
-    border: 2.5px solid {Colors.PLOT_BORDER};
+QToolBar {{
+    background-color: {Colors.SURFACE};
+    border: none;
+    border-bottom: 1px solid {Colors.BORDER};
+    padding: 4px 8px;
+    spacing: 6px;
 }}
-IPlotView QLabel {{
-    padding: 4px;
+QToolButton {{
+    background-color: transparent;
+    color: {Colors.ACCENT};
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-weight: 500;
+}}
+QToolButton:hover {{
+    background-color: {Colors.ACCENT_TINT_HOVER};
+}}
+QToolButton:pressed {{
+    background-color: {Colors.ACCENT_TINT_PRESSED};
+}}
+
+QTabWidget::pane {{
+    border: none;
+}}
+QTabBar::tab {{
+    background-color: transparent;
+    color: {Colors.TEXT_SECONDARY};
+    padding: 8px 14px;
+    margin-right: 4px;
+    border-bottom: 2px solid transparent;
+}}
+QTabBar::tab:selected {{
+    color: {Colors.ACCENT};
+    border-bottom: 2px solid {Colors.ACCENT};
+    font-weight: 600;
+}}
+QTabBar::tab:hover {{
+    color: {Colors.TEXT_PRIMARY};
+}}
+
+QComboBox {{
+    background-color: {Colors.SURFACE};
+    color: {Colors.TEXT_PRIMARY};
+    border: 1px solid {Colors.BORDER};
+    border-radius: 6px;
+    padding: 4px 8px;
+}}
+QComboBox:hover {{
+    border: 1px solid {Colors.ACCENT};
+}}
+QComboBox::drop-down {{
+    border: none;
+}}
+QComboBox QAbstractItemView {{
+    background-color: {Colors.SURFACE};
+    color: {Colors.TEXT_PRIMARY};
+    border: 1px solid {Colors.BORDER};
+    selection-background-color: {Colors.ACCENT_TINT_HOVER};
+    selection-color: {Colors.ACCENT};
+}}
+
+QSlider::groove:horizontal {{
+    height: 4px;
+    background: {Colors.BORDER};
+    border-radius: 2px;
+}}
+QSlider::sub-page:horizontal {{
+    background: {Colors.ACCENT};
+    border-radius: 2px;
+}}
+QSlider::handle:horizontal {{
+    background: {Colors.ACCENT};
+    width: 14px;
+    height: 14px;
+    margin: -6px 0;
+    border-radius: 7px;
 }}
 """
 
 
 def apply_theme(app: QApplication):
     app.setStyleSheet(STYLESHEET)
+
+    # Give pyqtgraph plots a look consistent with the rest of the app
+    # Must run before any PlotWidget is constructed since pyqtgraph reads this at creation time.
+    pg.setConfigOption('background', Colors.SURFACE)
+    pg.setConfigOption('foreground', Colors.TEXT_SECONDARY)

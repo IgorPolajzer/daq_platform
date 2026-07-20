@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import QLabel
 from core.RingBuffer import RingBuffer
 from ui.components.plots.IPlotView import IPlotView
 from ui.components.plots.WindowInset import WindowInset
+from ui.theme import Colors
 from data_types.WindowFunction import WindowFunction
 
 
@@ -16,9 +17,10 @@ class FrequencyDomain(IPlotView):
 
         self._freq_axis = np.fft.rfftfreq(self._fft_size, d=1.0 / self._sample_rate)
 
-        self._curve = self._plot_widget.plot(pen='c')
+        self._curve = self._plot_widget.plot(pen=Colors.ACCENT)
 
         self._rate_label = QLabel(f"Frequency resolution: {self._sample_rate / self._fft_size:.0f} Hz")
+        self._rate_label.setObjectName("caption")
         self._info_row.addWidget(self._rate_label)
 
         # Window preview.

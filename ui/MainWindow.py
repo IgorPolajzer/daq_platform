@@ -1,4 +1,4 @@
-from PyQt6.QtCore import QTimer, pyqtSignal
+from PyQt6.QtCore import QTimer, pyqtSignal, Qt
 from PyQt6.QtWidgets import QMainWindow, QWidget, QGridLayout
 
 from core.RingBuffer import RingBuffer
@@ -43,9 +43,13 @@ class MainWindow(QMainWindow):
 
         # Main widget.
         central = QWidget()
+        central.setObjectName("screen")
+        central.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         # Grid widget.
         layout = QGridLayout(central)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(12)
         layout.addWidget(time_domain, 0, 0)
         layout.addWidget(frequency_domain, 0, 1)
         layout.addWidget(spectrogram, 1, 0)

@@ -19,6 +19,8 @@ class ControlPanel(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setObjectName("panel")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         tabs = QTabWidget()
         tabs.addTab(self._build_time_domain_tab(), "Time domain")
@@ -26,7 +28,7 @@ class ControlPanel(QWidget):
         tabs.addTab(self._build_stft_tab(), "STFT")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(8, 8, 8, 8)
         layout.addWidget(tabs)
 
 
