@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time
 
 import numpy as np
 from PyQt6.QtCore import QTimer, pyqtSignal, Qt
@@ -14,13 +14,18 @@ from ui.components.plots.TimeDomain import TimeDomain
 # ~30 FPS.
 UPDATE_INTERVAL_MS = 33
 
+# Sample rate calculation frequency.
+SAMPLE_RATE_CALC_MS = 1000
+
 class MainWindow(QMainWindow):
     back_requested = pyqtSignal()
+    updated_metrics = pyqtSignal(int, int, int)
 
     def __init__(self, source: IDataSource, buffer: RingBuffer):
         super().__init__()
         self._source = source
         self._buffer = buffer
+        self.total_written_before = self._buffer.total_written
 
         self.setWindowTitle("DAQ Platform")
         self.resize(1000, 500)
@@ -29,7 +34,7 @@ class MainWindow(QMainWindow):
         time_domain = TimeDomain(buffer, source.sample_rate)
         frequency_domain = FrequencyDomain(buffer, source.sample_rate)
         spectrogram = Spectrogram(buffer, source.sample_rate)
-        control_panel = ControlPanel()
+        control_panel = ControlPanel(buffer, parent=self)
 
         # Connect the control panel.
         control_panel.time_domain_changed.connect(time_domain.set_display_seconds)
@@ -69,6 +74,11 @@ class MainWindow(QMainWindow):
         self._timer.timeout.connect(spectrogram.update_plot)
         self._timer.start(UPDATE_INTERVAL_MS)
 
+        # Sample rate QTimer
+        self._sample_rate_timer = QTimer(self)
+        self._sample_rate_timer.timeout.connect(self._update_metrics)
+        self._sample_rate_timer.start(SAMPLE_RATE_CALC_MS)
+
 
     def _on_back_clicked(self):
         self.back_requested.emit()
@@ -103,3 +113,20 @@ class MainWindow(QMainWindow):
 
         self._source.start(self._buffer.write)
         self._timer.start(UPDATE_INTERVAL_MS)
+
+    def _update_metrics(self):
+        # Measured sampling rate.
+        total_written_now = self._buffer.total_written
+        elapsed_seconds = SAMPLE_RATE_CALC_MS / 1000  # Conversion to seconds.
+        actual_rate = (total_written_now - self.total_written_before) / elapsed_seconds
+        self.total_written_before = total_written_now
+
+        # Buffer fill level.
+        buffer_capacity = self._buffer.capacity
+        fill_percent = (min(total_written_now, buffer_capacity) / buffer_capacity) * 100
+
+        # Overflow count.
+        overflow_count = self._source.input_overflow
+
+        self.updated_metrics.emit(int(actual_rate), int(fill_percent), int(overflow_count))
+

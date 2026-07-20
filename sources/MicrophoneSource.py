@@ -29,7 +29,7 @@ class MicrophoneSource(IDataSource):
     def start(self, on_data):
         def callback(indata, frames, time_info, status):
             if status.input_overflow:
-                pass                  # TODO: count this (Day 3 metrics)
+                self.input_overflow += 1
             data_block = indata[:, 0].copy()
             on_data(data_block)
 

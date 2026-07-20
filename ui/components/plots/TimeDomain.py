@@ -18,7 +18,7 @@ class TimeDomain(IPlotView):
         self._rms_label = QLabel("RMS: --")
         self._peak_label = QLabel("Peak: --")
         self._crest_label = QLabel("Crest factor: --")
-        self._rate_label = QLabel(f"Sampling frequency: {sample_rate:.0f} Hz")
+        self._rate_label = QLabel(f"Nominal sample rate: {sample_rate:.0f} Hz")
 
         for label in (self._rms_label, self._peak_label, self._crest_label, self._rate_label):
             label.setObjectName("caption")

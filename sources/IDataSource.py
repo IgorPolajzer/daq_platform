@@ -8,6 +8,7 @@ class IDataSource(ABC):
     sample_rate: float
     channels: int
     name: str
+    input_overflow = 0
 
     def start(self, on_data: Callable[[np.ndarray], None]) -> None:
         """Begin streaming. Raises on failure."""

@@ -65,6 +65,12 @@ QLabel#caption {{
     font-size: 11px;
 }}
 
+QLabel#metricValue {{
+    color: {Colors.TEXT_PRIMARY};
+    font-size: 16px;
+    font-weight: 600;
+}}
+
 QPushButton {{
     background-color: {Colors.ACCENT};
     color: {Colors.TEXT_PRIMARY};
@@ -170,6 +176,20 @@ QSlider::handle:horizontal {{
     height: 14px;
     margin: -6px 0;
     border-radius: 7px;
+}}
+
+QProgressBar {{
+    background-color: {Colors.BORDER};
+    border: none;
+    border-radius: 6px;
+    height: 14px;
+    text-align: center;
+    color: {Colors.TEXT_PRIMARY};
+    font-size: 11px;
+}}
+QProgressBar::chunk {{
+    background-color: {Colors.ACCENT};
+    border-radius: 6px;
 }}
 """
 

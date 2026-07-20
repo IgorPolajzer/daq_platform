@@ -1,10 +1,11 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QComboBox, QFormLayout, QLabel, QPushButton, QSlider, QTabWidget, QVBoxLayout, QWidget, )
+    QComboBox, QFormLayout, QLabel, QProgressBar, QPushButton, QSlider, QTabWidget, QVBoxLayout, QWidget, )
 
 from data_types.WindowFunction import WindowFunction
 from data_types.constants import INIT_DISPLAY_SECONDS, BUFFER_SECONDS
 from ui.components.controls.constants import FFT_SIZES
+from ui.theme import Colors
 
 
 class ControlPanel(QWidget):
@@ -18,16 +19,21 @@ class ControlPanel(QWidget):
     stft_overlap_changed = pyqtSignal(int)
     export_csv_clicked = pyqtSignal(bool)
 
-    def __init__(self, parent=None):
+    def __init__(self, buffer, parent: "MainWindow"):
         super().__init__(parent)
         self.setObjectName("panel")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._buffer = buffer
 
+        # Tabs.
         tabs = QTabWidget()
         tabs.addTab(self._build_time_domain_tab(), "Time domain")
         tabs.addTab(self._build_fft_tab(), "FFT")
         tabs.addTab(self._build_stft_tab(), "STFT")
         tabs.addTab(self._build_export_tab(), "Export")
+        tabs.addTab(self._build_metrics_tab(), "Metrics")
+
+        parent.updated_metrics.connect(self.update_metrics)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
@@ -153,7 +159,7 @@ class ControlPanel(QWidget):
         export_button = QPushButton("Export CSV")
         export_button.clicked.connect(self.export_csv_clicked)
 
-        note = QLabel("This will export a CSV of the signal recorded/played up to this point.")
+        note = QLabel("This will export a CSV of the signal snapshot which is currently in the buffer.")
         note.setObjectName("caption")
         note.setWordWrap(True)
 
@@ -162,6 +168,44 @@ class ControlPanel(QWidget):
         layout.addStretch()
 
         return tab
+
+    def _build_metrics_tab(self):
+        tab = QWidget()
+        layout = QFormLayout(tab)
+
+        self._sampling_rate_label = QLabel("--")
+        self._sampling_rate_label.setObjectName("metricValue")
+
+        self._buffer_fill_bar = QProgressBar()
+        self._buffer_fill_bar.setRange(0, 100)
+        self._buffer_fill_bar.setFormat("%p%")
+
+        self._overflow_count_label = QLabel("0")
+        self._overflow_count_label.setObjectName("metricValue")
+
+        overflow_note = QLabel(
+            "Input overflow events count how many times the audio driver reported dropped samples "
+            "— 0 means no data has been lost."
+        )
+        overflow_note.setObjectName("caption")
+        overflow_note.setWordWrap(True)
+
+        # Append metrics.
+        layout.addRow("Measured sample rate:", self._sampling_rate_label)
+        layout.addRow("Buffer usage:", self._buffer_fill_bar)
+        layout.addRow("Input overflow events:", self._overflow_count_label)
+        layout.addRow("", overflow_note)
+
+        return tab
+
+
+    def update_metrics(self, sample_rate: int, buffer_fill_percent: int, overflow_count: int):
+        self._sampling_rate_label.setText(f"{sample_rate:,} Hz")
+        self._buffer_fill_bar.setValue(buffer_fill_percent)
+        self._overflow_count_label.setText(str(overflow_count))
+
+        warning_color = Colors.ACCENT if overflow_count > 0 else Colors.TEXT_PRIMARY
+        self._overflow_count_label.setStyleSheet(f"color: {warning_color};")
 
 
     @property

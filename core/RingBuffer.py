@@ -60,3 +60,7 @@ class RingBuffer:
     @property
     def total_written(self):
         return self._total_written
+
+    @property
+    def capacity(self):
+        return self._capacity
