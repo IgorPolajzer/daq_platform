@@ -1,5 +1,8 @@
+from datetime import datetime
+
+import numpy as np
 from PyQt6.QtCore import QTimer, pyqtSignal, Qt
-from PyQt6.QtWidgets import QMainWindow, QWidget, QGridLayout
+from PyQt6.QtWidgets import QMainWindow, QWidget, QGridLayout, QFileDialog
 
 from core.RingBuffer import RingBuffer
 from sources.IDataSource import IDataSource
@@ -17,6 +20,7 @@ class MainWindow(QMainWindow):
     def __init__(self, source: IDataSource, buffer: RingBuffer):
         super().__init__()
         self._source = source
+        self._buffer = buffer
 
         self.setWindowTitle("DAQ Platform")
         self.resize(1000, 500)
@@ -36,6 +40,7 @@ class MainWindow(QMainWindow):
         control_panel.stft_window_length_changed.connect(spectrogram.set_window_length)
         control_panel.stft_nfft_changed.connect(spectrogram.set_nfft)
         control_panel.stft_overlap_changed.connect(spectrogram.set_overlap)
+        control_panel.export_csv_clicked.connect(self.export_csv)
 
         # Back to the start screen.
         toolbar = self.addToolBar("Navigation")
@@ -74,3 +79,27 @@ class MainWindow(QMainWindow):
         self._timer.stop()
         self._source.stop()
         super().closeEvent(event)
+
+
+    def export_csv(self):
+        self._timer.stop()
+        self._source.stop()
+
+        data = self._buffer.read_latest(self._buffer.total_written)
+        time_axis = np.arange(len(data)) / self._source.sample_rate
+
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export CSV",
+            f"export_{timestamp}.csv",
+            "CSV Files (*.csv)"
+        )
+
+        if path != "":
+            np.savetxt(path, np.column_stack((time_axis, data)),
+                       delimiter=',', header='time_s,amplitude', comments='')
+
+
+        self._source.start(self._buffer.write)
+        self._timer.start(UPDATE_INTERVAL_MS)

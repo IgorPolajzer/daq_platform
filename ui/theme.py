@@ -11,8 +11,8 @@ class Colors:
 
     # Text (white and its subtones).
     TEXT_PRIMARY = "#f5f6f7"
-    TEXT_SECONDARY = "#9a9da4"
-    TEXT_MUTED = "#6c6f77"
+    TEXT_SECONDARY = "#bbc1ce"
+    TEXT_MUTED = "#b3b6bc"
 
     # Brand accent, and its hover/pressed/tint variants.
     ACCENT = "#E06939"

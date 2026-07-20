@@ -21,6 +21,10 @@ class FileSource(IDataSource):
         # Sample rate set to 44100 Hz by default. Gets overridden by file sample rate from its meta data.
         self.sample_rate = REQUESTED_SAMPLE_RATE
         self._running = False
+        self._thread = None
+
+        # Frames already played.
+        self._position = 0
 
 
     def start(self, on_data):
@@ -29,13 +33,15 @@ class FileSource(IDataSource):
         with sf.SoundFile(self.file_path) as f:
             self.sample_rate = f.samplerate
 
-        self._stream(on_data)
+        self._thread = self._stream(on_data)
 
 
     @run_in_thread
     def _stream(self, on_data):
         with sf.SoundFile(self.file_path) as f:
             self.sample_rate = f.samplerate
+            f.seek(self._position)
+
             while f.tell() < len(f) and self._running == True:
                 data_block = f.read(frames=REQUESTED_BLOCKSIZE, dtype=self.dtype)
 
@@ -44,6 +50,7 @@ class FileSource(IDataSource):
                     data_block = data_block[:, 0] # Every row, first column.
 
                 on_data(data_block)
+                self._position += len(data_block)
 
                 # Sleep for the duration of the read block.
                 time.sleep(len(data_block) / self.sample_rate)
@@ -52,6 +59,10 @@ class FileSource(IDataSource):
 
     def stop(self):
         self._running = False
+
+        if self._thread is not None:
+            self._thread.join()
+            self._thread = None
 
 
     @property

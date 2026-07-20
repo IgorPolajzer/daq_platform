@@ -56,3 +56,7 @@ class RingBuffer:
                 data = np.concatenate((tail, head))
 
             return data.copy()
+
+    @property
+    def total_written(self):
+        return self._total_written

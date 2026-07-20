@@ -8,14 +8,14 @@ class MicrophoneSource(IDataSource):
     def __init__(self, device=None, sample_rate=REQUESTED_SAMPLE_RATE, blocksize=REQUESTED_BLOCKSIZE,
                  dtype='float32', name='Microphone'):
 
-        # Set the sample rate to the OS default device. Gets overriden on start.
+        # Set the sample rate to the OS default device. Gets overridden on start.
         device_info = sd.query_devices(kind='input')
         self.sample_rate = device_info['default_samplerate']
 
         # Sample rate which was requested explicitly.
         self._requested_sample_rate = sample_rate
 
-        # Straming meta data.
+        # Streaming meta data.
         self._stream = None
         self.blocksize = blocksize
         self.dtype = dtype

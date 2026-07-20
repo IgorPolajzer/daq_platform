@@ -1,6 +1,6 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QComboBox, QFormLayout, QLabel, QSlider, QTabWidget, QVBoxLayout, QWidget, )
+    QComboBox, QFormLayout, QLabel, QPushButton, QSlider, QTabWidget, QVBoxLayout, QWidget, )
 
 from data_types.WindowFunction import WindowFunction
 from data_types.constants import INIT_DISPLAY_SECONDS, BUFFER_SECONDS
@@ -16,6 +16,7 @@ class ControlPanel(QWidget):
     stft_window_length_changed = pyqtSignal(int)
     stft_nfft_changed = pyqtSignal(int)
     stft_overlap_changed = pyqtSignal(int)
+    export_csv_clicked = pyqtSignal(bool)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -26,6 +27,7 @@ class ControlPanel(QWidget):
         tabs.addTab(self._build_time_domain_tab(), "Time domain")
         tabs.addTab(self._build_fft_tab(), "FFT")
         tabs.addTab(self._build_stft_tab(), "STFT")
+        tabs.addTab(self._build_export_tab(), "Export")
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
@@ -140,6 +142,24 @@ class ControlPanel(QWidget):
         layout.addRow("", overlap_label)
         layout.addRow("Displayed seconds:", self._stft_time_domain_slider)
         layout.addRow("", stft_time_domain_label)
+
+        return tab
+
+
+    def _build_export_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        export_button = QPushButton("Export CSV")
+        export_button.clicked.connect(self.export_csv_clicked)
+
+        note = QLabel("This will export a CSV of the signal recorded/played up to this point.")
+        note.setObjectName("caption")
+        note.setWordWrap(True)
+
+        layout.addWidget(export_button)
+        layout.addWidget(note)
+        layout.addStretch()
 
         return tab
 

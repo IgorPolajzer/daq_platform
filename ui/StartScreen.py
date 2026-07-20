@@ -28,7 +28,7 @@ class StartScreen(QWidget):
         import_button.setCursor(Qt.CursorShape.PointingHandCursor)
         import_button.clicked.connect(self._on_import_clicked)
 
-        record_button = QPushButton("Record signal")
+        record_button = QPushButton("Read signal")
         record_button.setObjectName("secondaryButton")
         record_button.setMinimumHeight(40)
         record_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -64,7 +64,7 @@ class StartScreen(QWidget):
         layout.addSpacing(16)
 
     def _on_import_clicked(self):
-        file_path, _ = QFileDialog.getOpenFileName(self, "Import signal", "", "Audio files (*.wav *.mp3)")
+        file_path, _ = QFileDialog.getOpenFileName(self, "Import signal", "", "Audio files (*.wav)")
         if file_path:
             self.import_signal_requested.emit(file_path)
 
