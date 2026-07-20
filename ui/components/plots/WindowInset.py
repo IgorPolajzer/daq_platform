@@ -4,6 +4,7 @@ from PyQt6.QtCore import QRectF
 
 from data_types.WindowFunction import WindowFunction
 from ui.components.plots.constants import INSET_WINDOW_WIDTH, INSET_WINDOW_HEIGHT, INSET_WINDOW_MARGIN, INSET_WINDOW_SAMPLES
+from ui.theme import Colors
 
 
 class WindowInset:
@@ -11,7 +12,7 @@ class WindowInset:
     def __init__(self, plot_widget: pg.PlotWidget):
         self._plot_widget = plot_widget
 
-        self._view_box = pg.ViewBox(border=pg.mkPen('#555'), enableMouse=False, enableMenu=False)
+        self._view_box = pg.ViewBox(border=pg.mkPen(Colors.PLOT_BORDER), enableMouse=False, enableMenu=False)
         self._view_box.setBackgroundColor((0, 0, 0, 180))
         self._view_box.setRange(xRange=(0, 1), yRange=(-0.05, 1.1), padding=0)
         self._view_box.setZValue(10)

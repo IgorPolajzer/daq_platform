@@ -8,12 +8,14 @@ from sources.FileSource import FileSource
 from sources.MicrophoneSource import MicrophoneSource
 from ui.MainWindow import MainWindow
 from ui.StartScreen import StartScreen
+from ui.theme import apply_theme
 
 
 class AppController:
 
     def __init__(self):
         self.app = QApplication(sys.argv)
+        apply_theme(self.app)
 
         self._start_screen = StartScreen()
         self._start_screen.import_signal_requested.connect(self._on_import)

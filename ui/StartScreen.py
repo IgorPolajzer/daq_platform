@@ -1,5 +1,6 @@
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QFileDialog, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 
 class StartScreen(QWidget):
@@ -10,26 +11,65 @@ class StartScreen(QWidget):
         super().__init__(parent)
         self.setWindowTitle("DAQ Platform")
         self.resize(600, 450)
+        self._center_on_screen()
+        self.setObjectName("screen")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         title = QLabel("DAQ Platform")
-        title.setStyleSheet("font-size: 28px; font-weight: bold;")
+        title.setObjectName("heading")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
+        subtitle = QLabel("Signal acquisition & analysis")
+        subtitle.setObjectName("subtitle")
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         import_button = QPushButton("Import signal")
+        import_button.setMinimumHeight(40)
+        import_button.setCursor(Qt.CursorShape.PointingHandCursor)
         import_button.clicked.connect(self._on_import_clicked)
 
         record_button = QPushButton("Record signal")
+        record_button.setObjectName("secondaryButton")
+        record_button.setMinimumHeight(40)
+        record_button.setCursor(Qt.CursorShape.PointingHandCursor)
         record_button.clicked.connect(self.record_signal_requested)
+
+        footer = QLabel("Made by Igor Polajžer")
+        footer.setObjectName("caption")
+        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        card = QWidget()
+        card.setObjectName("card")
+        card.setFixedWidth(340)
+
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(40, 40, 40, 32)
+        card_layout.setSpacing(10)
+        card_layout.addWidget(title)
+        card_layout.addWidget(subtitle)
+        card_layout.addSpacing(20)
+        card_layout.addWidget(import_button)
+        card_layout.addWidget(record_button)
+
+        card_row = QHBoxLayout()
+        card_row.addStretch()
+        card_row.addWidget(card)
+        card_row.addStretch()
 
         layout = QVBoxLayout(self)
         layout.addStretch()
-        layout.addWidget(title)
-        layout.addWidget(import_button)
-        layout.addWidget(record_button)
+        layout.addLayout(card_row)
         layout.addStretch()
-
+        layout.addWidget(footer)
+        layout.addSpacing(16)
 
     def _on_import_clicked(self):
         file_path, _ = QFileDialog.getOpenFileName(self, "Import signal", "", "Audio files (*.wav *.mp3)")
         if file_path:
             self.import_signal_requested.emit(file_path)
+
+    def _center_on_screen(self):
+        screen_geometry = QGuiApplication.primaryScreen().availableGeometry()
+        x = screen_geometry.x() + (screen_geometry.width() - self.width()) // 2
+        y = screen_geometry.y() + (screen_geometry.height() - self.height()) // 2
+        self.move(x, y)

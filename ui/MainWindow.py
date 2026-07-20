@@ -18,9 +18,6 @@ class MainWindow(QMainWindow):
         super().__init__()
         self._source = source
 
-        # Styles
-        self.setStyleSheet("IPlotView { border: 2.5px solid #555; }")
-
         self.setWindowTitle("DAQ Platform")
         self.resize(1000, 500)
 

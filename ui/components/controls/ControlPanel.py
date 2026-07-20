@@ -103,7 +103,7 @@ class ControlPanel(QWidget):
         self._stft_nfft_combo.currentIndexChanged.connect(lambda: self.stft_nfft_changed.emit(self._stft_nfft_combo.currentData()))
 
         nfft_note = QLabel("An FFT length below the window length is padded up to the window length.")
-        nfft_note.setStyleSheet("color: #888; font-size: 10px;")
+        nfft_note.setObjectName("caption")
         nfft_note.setWordWrap(True)
         self._stft_nfft_combo.setToolTip(nfft_note.text())
 
