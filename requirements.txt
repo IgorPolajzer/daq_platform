@@ -1,0 +1,6 @@
+PyQt6==6.11.0
+pyqtgraph==0.14.0
+numpy==2.5.1
+scipy==1.18.0
+sounddevice==0.5.5
+soundfile==0.14.0
