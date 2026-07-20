@@ -2,10 +2,11 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from ui.SourceMenu import SourceMenu
+
 
 class StartScreen(QWidget):
     import_signal_requested = pyqtSignal(str)
-    record_signal_requested = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -32,7 +33,7 @@ class StartScreen(QWidget):
         record_button.setObjectName("secondaryButton")
         record_button.setMinimumHeight(40)
         record_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        record_button.clicked.connect(self.record_signal_requested)
+        record_button.clicked.connect(self._on_record_clicked)
 
         footer = QLabel("Made by Igor Polajžer")
         footer.setObjectName("caption")
@@ -62,6 +63,11 @@ class StartScreen(QWidget):
         layout.addStretch()
         layout.addWidget(footer)
         layout.addSpacing(16)
+
+    def _on_record_clicked(self):
+        # TODO: connect SourceMenu.microphone_selected / serial_selected to the acquisition logic.
+        source_menu = SourceMenu(self)
+        source_menu.exec()
 
     def _on_import_clicked(self):
         file_path, _ = QFileDialog.getOpenFileName(self, "Import signal", "", "Audio files (*.wav)")

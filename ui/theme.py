@@ -161,6 +161,46 @@ QComboBox QAbstractItemView {{
     selection-color: {Colors.ACCENT};
 }}
 
+QLineEdit {{
+    background-color: {Colors.SURFACE};
+    color: {Colors.TEXT_PRIMARY};
+    border: 1px solid {Colors.BORDER};
+    border-radius: 6px;
+    padding: 4px 8px;
+}}
+QLineEdit:hover {{
+    border: 1px solid {Colors.ACCENT};
+}}
+QLineEdit:focus {{
+    border: 1px solid {Colors.ACCENT};
+}}
+QLineEdit:disabled {{
+    color: {Colors.TEXT_MUTED};
+}}
+
+QRadioButton {{
+    color: {Colors.TEXT_PRIMARY};
+    spacing: 8px;
+}}
+QRadioButton::indicator {{
+    width: 14px;
+    height: 14px;
+    border-radius: 8px;
+    border: 1.5px solid {Colors.BORDER};
+    background-color: {Colors.SURFACE};
+}}
+QRadioButton::indicator:hover {{
+    border: 1.5px solid {Colors.ACCENT};
+}}
+QRadioButton::indicator:checked {{
+    border: 1.5px solid {Colors.ACCENT};
+    background-color: {Colors.ACCENT};
+}}
+
+QComboBox:disabled {{
+    color: {Colors.TEXT_MUTED};
+}}
+
 QSlider::groove:horizontal {{
     height: 4px;
     background: {Colors.BORDER};
