@@ -1,65 +1,63 @@
-from sources.IDataSource import IDataSource
-import sounddevice as sd
+import numpy as np
+import serial
 
-from sources.constants import REQUESTED_SAMPLE_RATE, REQUESTED_BLOCKSIZE
+from data_types.Anotations import run_in_thread
+from sources.IDataSource import IDataSource
+from sources.constants import REQUESTED_BLOCKSIZE
 
 
 class SerialSource(IDataSource):
-    def __init__(self, device=None, sample_rate=REQUESTED_SAMPLE_RATE, blocksize=REQUESTED_BLOCKSIZE,
-                 dtype='float32', name='Serial Source'):
-
-        # Set the sample rate to the OS default device. Gets overridden on start.
-        device_info = sd.query_devices(kind='input')
-        self.sample_rate = device_info['default_samplerate']
-
-        # Sample rate which was requested explicitly.
-        self._requested_sample_rate = sample_rate
-
-        # Streaming meta data.
-        self._stream = None
-        self.blocksize = blocksize
+    def __init__(self, port: str, baudrate: int = 115200, blocksize=REQUESTED_BLOCKSIZE, name = "Serial (USB)",
+                 dtype=np.float32):
+        self.port = port
+        self.baudrate = baudrate
         self.dtype = dtype
-        self.channels = 1
 
-        # Device data.
-        self.device = device
+        self.channels = 1
         self.name = name
+        self._blocksize = blocksize
+
+        self._reading = False
 
 
     def start(self, on_data):
-        def callback(indata, frames, time_info, status):
-            if status.input_overflow:
-                self.input_overflow += 1
-            data_block = indata[:, 0].copy()
-            on_data(data_block)
-
-        self._stream = sd.InputStream(
-            device=self.device,
-            samplerate=self._requested_sample_rate,
-            blocksize=self.blocksize,
-            channels=self.channels,
-            dtype=self.dtype,
-            callback=callback)
-
-        # Start the stram.
-        self._stream.start()
-
-        # Store actual sample rate.
-        self.sample_rate = self._stream.samplerate
+        self._reading = True
+        self._read_serial(on_data)
 
 
     def stop(self):
-        if self._stream is not None:
+        self._reading = False
 
-            # Stop the stream.
-            self._stream.stop()
 
-            # Close the stream.
-            self._stream.close()
+    @run_in_thread
+    def _read_serial(self, on_data):
+        with serial.Serial(self.port, self.baudrate, timeout=1) as ser:
+            while self._reading:
+                data_block = np.empty(self._blocksize, dtype=self.dtype)
 
-            self._stream = None
+                idx = 0
+                while idx == len(data_block):
+                    line = ser.readline().decode("utf-8", errors="ignore").strip()
+                    if line:
+                        parsed_value = self._parse_line(line)
+
+                        if parsed_value is None:
+                            continue
+
+                        data_block[idx] = parsed_value[0]
+                        idx += 1
+
+                on_data(data_block)
+
+
+    def _parse_line(self, line):
+        try:
+            array = line.split(",")
+            return int(array[0]), int(array[1])
+        except Exception as e:
+            return None
 
 
     @property
     def is_running(self) -> bool:
-        return self._stream is not None
+        return self._reading

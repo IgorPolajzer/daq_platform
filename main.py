@@ -5,6 +5,8 @@ from PyQt6.QtWidgets import QApplication
 from core.RingBuffer import RingBuffer
 from data_types.constants import BUFFER_SECONDS
 from sources.FileSource import FileSource
+from sources.MicrophoneSource import MicrophoneSource
+from sources.SerialSource import SerialSource
 from ui.MainWindow import MainWindow
 from ui.StartScreen import StartScreen
 from ui.theme import apply_theme
@@ -18,6 +20,8 @@ class AppController:
 
         self._start_screen = StartScreen()
         self._start_screen.import_signal_requested.connect(self._on_import)
+        self._start_screen.read_microphone_requested.connect(self._on_record_microphone)
+        self._start_screen.read_serial_requested.connect(self._on_record_serial)
 
         self._window = None
 
@@ -29,6 +33,14 @@ class AppController:
 
     def _on_import(self, file_path):
         self._start_session(FileSource(file_path))
+
+
+    def _on_record_microphone(self, data: str):
+        self._start_session(MicrophoneSource(data))
+
+
+    def _on_record_serial(self, port: str, baudrate: int):
+        self._start_session(SerialSource(port, baudrate))
 
 
     def _start_session(self, source):

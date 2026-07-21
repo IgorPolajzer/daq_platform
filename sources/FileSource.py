@@ -8,7 +8,7 @@ from sources.IDataSource import IDataSource
 
 import soundfile as sf
 
-from sources.constants import REQUESTED_SAMPLE_RATE, REQUESTED_BLOCKSIZE
+from sources.constants import REQUESTED_BLOCKSIZE
 
 
 class FileSource(IDataSource):
@@ -18,8 +18,10 @@ class FileSource(IDataSource):
         self.file_type = FileType.determine_file_type(file_path)
         self.dtype = dtype
 
-        # Sample rate set to 44100 Hz by default. Gets overridden by file sample rate from its meta data.
-        self.sample_rate = REQUESTED_SAMPLE_RATE
+        # Read the sample rate from the file meta-data.
+        with sf.SoundFile(self.file_path) as f:
+            self.sample_rate = f.samplerate
+
         self._running = False
         self._thread = None
 
@@ -39,7 +41,6 @@ class FileSource(IDataSource):
     @run_in_thread
     def _stream(self, on_data):
         with sf.SoundFile(self.file_path) as f:
-            self.sample_rate = f.samplerate
             f.seek(self._position)
 
             while f.tell() < len(f) and self._running == True:

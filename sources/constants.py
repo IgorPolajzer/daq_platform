@@ -7,4 +7,7 @@ REQUESTED_SAMPLE_RATE = 44100
 # Ceiling: must arrive well under the ~33 ms (30 FPS) GUI frame period so redraws see fresh data.
 # Floor: smaller blocks tighten the callback deadline → dropout risk under Python overhead.
 # 512 = loosest deadline that still feeds every frame.
-REQUESTED_BLOCKSIZE = 512
+REQUESTED_BLOCKSIZE = 5121
+
+# Serial protocol delimiter.
+SERIAL_PROTOCOL_DELIMITER = ","

@@ -4,8 +4,8 @@ import numpy as np
 
 
 class IDataSource(ABC):
-    # facts, valid after construction/open
     sample_rate: float
+    measured_sample_rate: float
     channels: int
     name: str
     input_overflow = 0
@@ -16,6 +16,8 @@ class IDataSource(ABC):
     def stop(self) -> None:
         """Idempotent. Returns only when no more callbacks will fire."""
 
+    def calculate_sampling_rate(self):
+        """Calculate the sampling rate."""
 
     @property
     @abstractmethod

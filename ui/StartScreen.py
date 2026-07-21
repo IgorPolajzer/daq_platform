@@ -7,6 +7,8 @@ from ui.SourceMenu import SourceMenu
 
 class StartScreen(QWidget):
     import_signal_requested = pyqtSignal(str)
+    read_microphone_requested = pyqtSignal(object)
+    read_serial_requested = pyqtSignal(str, int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -64,15 +66,29 @@ class StartScreen(QWidget):
         layout.addWidget(footer)
         layout.addSpacing(16)
 
+
     def _on_record_clicked(self):
-        # TODO: connect SourceMenu.microphone_selected / serial_selected to the acquisition logic.
         source_menu = SourceMenu(self)
+
+        source_menu.microphone_selected.connect(self._emit_microphone)
+        source_menu.serial_selected.connect(self._emit_serial)
+
         source_menu.exec()
+
+
+    def _emit_microphone(self, data: object):
+        self.read_microphone_requested.emit(data)
+
+
+    def _emit_serial(self, port: str, baud_rate: int):
+        self.read_serial_requested.emit(port, baud_rate)
+
 
     def _on_import_clicked(self):
         file_path, _ = QFileDialog.getOpenFileName(self, "Import signal", "", "Audio files (*.wav)")
         if file_path:
             self.import_signal_requested.emit(file_path)
+
 
     def _center_on_screen(self):
         screen_geometry = QGuiApplication.primaryScreen().availableGeometry()
