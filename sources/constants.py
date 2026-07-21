@@ -11,3 +11,6 @@ REQUESTED_BLOCKSIZE = 5121
 
 # Serial protocol delimiter.
 SERIAL_PROTOCOL_DELIMITER = ","
+
+# Deadline for refreshing the plots even if the block isnt ucrretnly full.
+EMIT_DEADLINE = 0.01

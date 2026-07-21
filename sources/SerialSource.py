@@ -1,10 +1,12 @@
+import time
+
 import numpy as np
 import serial
 
 from data_types.Anotations import run_in_thread
 from data_types.constants import DEFAULT_BAUDRATE
 from sources.IDataSource import IDataSource
-from sources.constants import REQUESTED_BLOCKSIZE
+from sources.constants import REQUESTED_BLOCKSIZE, EMIT_DEADLINE
 
 
 class SerialSource(IDataSource):
@@ -33,6 +35,8 @@ class SerialSource(IDataSource):
 
     @run_in_thread
     def _read_serial(self, on_data):
+        last_emit = time.monotonic()
+
         with serial.Serial(self.port, self.baudrate, timeout=1) as ser:
             while self._reading:
                 data_block = np.empty(self._blocksize, dtype=self.dtype)
@@ -45,6 +49,15 @@ class SerialSource(IDataSource):
 
                         if parsed_value is None:
                             continue
+
+                        # Check if the block is full or the set emit deadline has passed.
+                        # Reset the state in such scenarios
+                        deadline_passed = (time.monotonic() - last_emit >= EMIT_DEADLINE) and idx > 0
+
+                        if deadline_passed:
+                            on_data(data_block[:idx].copy())
+                            idx = 0
+                            last_emit = time.monotonic()
 
                         data_block[idx] = parsed_value[1]
                         idx += 1
