@@ -58,9 +58,9 @@ class ControlPanel(QWidget):
 
         # Y-axis range setting.
         self._time_domain_y_range_slider = QSlider(Qt.Orientation.Horizontal)
-        self._time_domain_y_range_slider.setRange(1, 100)
+        self._time_domain_y_range_slider.setRange(1, 1000)
         self._time_domain_y_range_slider.setValue(1)
-        self._time_domain_y_range_slider.setTickInterval(10)
+        self._time_domain_y_range_slider.setTickInterval(1)
         self._time_domain_y_range_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
 
         y_range_label = QLabel("± 1")
