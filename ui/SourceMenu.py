@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 )
 from serial.tools import list_ports
 
+from data_types.Anotations import run_in_thread
 from data_types.constants import DEFAULT_BAUDRATE
 from sources.SerialSource import SerialSource
 
@@ -23,6 +24,7 @@ class SourceMenu(QDialog):
     microphone_selected = pyqtSignal(object)
     serial_selected = pyqtSignal(str, int, int)
     sample_rate_calculated = pyqtSignal(int)
+    _sample_rate_computation_failed = pyqtSignal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -68,6 +70,7 @@ class SourceMenu(QDialog):
         baudrate_row.addStretch()
 
         self._sample_rate = None
+        self._computing_sample_rate = False
         self._sample_rate_input = QLineEdit()
         self._sample_rate_input.setValidator(QIntValidator(1, 100_000_000, self))
         self._sample_rate_input.setPlaceholderText("Sample rate")
@@ -98,18 +101,18 @@ class SourceMenu(QDialog):
         options.addWidget(self._compute_sr_button, 3, 3)
         options.setColumnStretch(1, 1)
 
-        cancel_button = QPushButton("Cancel")
-        cancel_button.setObjectName("secondaryButton")
-        cancel_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        cancel_button.clicked.connect(self.reject)
+        self._cancel_button = QPushButton("Cancel")
+        self._cancel_button.setObjectName("secondaryButton")
+        self._cancel_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._cancel_button.clicked.connect(self.reject)
 
-        confirm_button = QPushButton("Confirm")
-        confirm_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        confirm_button.clicked.connect(self._on_confirm)
+        self._confirm_button = QPushButton("Confirm")
+        self._confirm_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._confirm_button.clicked.connect(self._on_confirm)
 
         buttons = QHBoxLayout()
-        buttons.addWidget(cancel_button)
-        buttons.addWidget(confirm_button)
+        buttons.addWidget(self._cancel_button)
+        buttons.addWidget(self._confirm_button)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(32, 32, 32, 28)
@@ -120,6 +123,9 @@ class SourceMenu(QDialog):
         layout.addLayout(options)
         layout.addSpacing(20)
         layout.addLayout(buttons)
+
+        self.sample_rate_calculated.connect(self._on_sample_rate_calculated)
+        self._sample_rate_computation_failed.connect(self._on_sample_rate_computation_failed)
 
         self._update_enabled_state()
 
@@ -148,7 +154,7 @@ class SourceMenu(QDialog):
         self._serial_combo.setEnabled(not microphone_active)
         self._baudrate_input.setEnabled(not microphone_active)
         self._sample_rate_input.setEnabled(not microphone_active)
-        self._compute_sr_button.setEnabled(not microphone_active)
+        self._compute_sr_button.setEnabled(not microphone_active and not self._computing_sample_rate)
 
 
     def _on_confirm(self):
@@ -169,8 +175,42 @@ class SourceMenu(QDialog):
 
     def _set_serial_sample_rate(self):
         baudrate = int(self._baudrate_input.text() or DEFAULT_BAUDRATE)
-        serial_source = SerialSource(self._serial_combo.currentData() or "", None, baudrate)
-        calculated_sample_rate = serial_source.calculate_sampling_rate()
-        self._sample_rate_input.setText(str(calculated_sample_rate))
+        port = self._serial_combo.currentData() or ""
+
+        self._computing_sample_rate = True
+        self._compute_sr_button.setEnabled(False)
+        self._compute_sr_button.setText("Computing…")
+        self._cancel_button.setEnabled(False)
+        self._confirm_button.setEnabled(False)
+
+        self._compute_sample_rate(port, baudrate)
+
+
+    @run_in_thread
+    def _compute_sample_rate(self, port, baudrate):
+        try:
+            serial_source = SerialSource(port, None, baudrate)
+            calculated_sample_rate = serial_source.calculate_sampling_rate()
+        except Exception as exc:
+            self._sample_rate_computation_failed.emit(str(exc))
+            return
 
         self.sample_rate_calculated.emit(calculated_sample_rate)
+
+
+    def _on_sample_rate_calculated(self, calculated_sample_rate):
+        self._sample_rate_input.setText(str(calculated_sample_rate))
+        self._reset_compute_button()
+
+
+    def _on_sample_rate_computation_failed(self, message):
+        self._reset_compute_button()
+        QMessageBox.warning(self, "Sample rate computation failed", message)
+
+
+    def _reset_compute_button(self):
+        self._computing_sample_rate = False
+        self._compute_sr_button.setText("Compute SR")
+        self._cancel_button.setEnabled(True)
+        self._confirm_button.setEnabled(True)
+        self._update_enabled_state()

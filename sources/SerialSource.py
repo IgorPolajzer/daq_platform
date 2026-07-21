@@ -46,7 +46,7 @@ class SerialSource(IDataSource):
                         if parsed_value is None:
                             continue
 
-                        data_block[idx] = parsed_value[0]
+                        data_block[idx] = parsed_value[1]
                         idx += 1
 
                 on_data(data_block)
