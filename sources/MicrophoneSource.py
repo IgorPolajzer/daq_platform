@@ -12,12 +12,11 @@ class MicrophoneSource(IDataSource):
         self.device = device
         self.name = name
 
-        # Set the sample rate to the chosen device's default. Gets overridden on start.
-        device_info = sd.query_devices(self.device, kind='input')
-        self.sample_rate = device_info['default_samplerate']
-
-        # Sample rate which was requested explicitly.
+        # Fixed across restarts; start() re-requests this rate every time.
         self._requested_sample_rate = sample_rate
+
+        # Pre-start estimate for buffer sizing; start() overwrites with the confirmed rate.
+        self.sample_rate = sample_rate
 
         # Streaming meta data.
         self._stream = None

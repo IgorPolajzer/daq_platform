@@ -47,7 +47,7 @@ class FileSource(IDataSource):
                 data_block = f.read(frames=REQUESTED_BLOCKSIZE, dtype=self.dtype)
 
                 # Parse multi channel input into 1D.
-                if data_block.ndim < 1:
+                if data_block.ndim > 1:
                     data_block = data_block[:, 0] # Every row, first column.
 
                 on_data(data_block)

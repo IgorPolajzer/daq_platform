@@ -22,15 +22,19 @@ class SerialSource(IDataSource):
         self._blocksize = blocksize
 
         self._reading = False
+        self._thread = None
 
 
     def start(self, on_data):
         self._reading = True
-        self._read_serial(on_data)
+        self._thread = self._read_serial(on_data)
 
 
     def stop(self):
         self._reading = False
+        if self._thread is not None:
+            self._thread.join()
+            self._thread = None
 
 
     @run_in_thread
@@ -42,7 +46,7 @@ class SerialSource(IDataSource):
                 data_block = np.empty(self._blocksize, dtype=self.dtype)
 
                 idx = 0
-                while idx < len(data_block):
+                while idx < len(data_block) and self._reading:
                     line = ser.readline().decode("utf-8", errors="ignore").strip()
                     if line:
                         parsed_value = self._parse_line(line)
@@ -62,7 +66,8 @@ class SerialSource(IDataSource):
                         data_block[idx] = parsed_value[1]
                         idx += 1
 
-                on_data(data_block)
+                if idx == len(data_block):
+                    on_data(data_block)
 
 
     def _parse_line(self, line):
