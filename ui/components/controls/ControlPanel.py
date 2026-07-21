@@ -10,6 +10,7 @@ from ui.theme import Colors
 
 class ControlPanel(QWidget):
     time_domain_changed = pyqtSignal(int)
+    time_domain_y_range_changed = pyqtSignal(int)
     fft_size_changed = pyqtSignal(int)
     fft_window_changed = pyqtSignal(WindowFunction)
     stft_window_changed = pyqtSignal(WindowFunction)
@@ -55,9 +56,22 @@ class ControlPanel(QWidget):
         self._time_domain_slider.valueChanged.connect(lambda value: time_domain_label.setText(f"{value} s"))
         self._time_domain_slider.valueChanged.connect(self.time_domain_changed)
 
+        # Y-axis range setting.
+        self._time_domain_y_range_slider = QSlider(Qt.Orientation.Horizontal)
+        self._time_domain_y_range_slider.setRange(1, 100)
+        self._time_domain_y_range_slider.setValue(1)
+        self._time_domain_y_range_slider.setTickInterval(10)
+        self._time_domain_y_range_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
+
+        y_range_label = QLabel("± 1")
+        self._time_domain_y_range_slider.valueChanged.connect(lambda value: y_range_label.setText(f"± {value}"))
+        self._time_domain_y_range_slider.valueChanged.connect(self.time_domain_y_range_changed)
+
         # Append settings.
         layout.addRow("Displayed seconds:", self._time_domain_slider)
         layout.addRow("", time_domain_label)
+        layout.addRow("Amplitude range:", self._time_domain_y_range_slider)
+        layout.addRow("", y_range_label)
 
         return tab
 
@@ -239,3 +253,7 @@ class ControlPanel(QWidget):
     @property
     def time_domain_slider(self) -> int:
         return self._time_domain_slider.value()
+
+    @property
+    def time_domain_y_range_slider(self) -> int:
+        return self._time_domain_y_range_slider.value()

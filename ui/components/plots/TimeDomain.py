@@ -12,7 +12,7 @@ class TimeDomain(IPlotView):
         super().__init__(buffer, sample_rate, "Time domain", "Time [s]", "Amplitude", parent)
         self._display_samples = int(INIT_DISPLAY_SECONDS * sample_rate)
 
-        self._plot_widget.setYRange(-1, 1)
+        self.set_y_range(1)
         self._curve = self._plot_widget.plot(pen=Colors.ACCENT)
 
         self._rms_label = QLabel("RMS: --")

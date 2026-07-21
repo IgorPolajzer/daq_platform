@@ -30,6 +30,9 @@ class IPlotView(QWidget):
     def update_plot(self):
         raise NotImplementedError
 
+    def set_y_range(self, amplitude: float):
+        self._plot_widget.setYRange(-amplitude, amplitude)
+
     def paintEvent(self, event):
         option = QStyleOption()
         option.initFrom(self)

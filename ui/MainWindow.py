@@ -38,6 +38,7 @@ class MainWindow(QMainWindow):
 
         # Connect the control panel.
         control_panel.time_domain_changed.connect(time_domain.set_display_seconds)
+        control_panel.time_domain_y_range_changed.connect(time_domain.set_y_range)
         control_panel.fft_size_changed.connect(frequency_domain.set_fft_size)
         control_panel.fft_window_changed.connect(frequency_domain.set_window)
         control_panel.stft_window_changed.connect(spectrogram.set_window)
