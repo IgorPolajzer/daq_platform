@@ -39,8 +39,8 @@ class AppController:
         self._start_session(MicrophoneSource(data))
 
 
-    def _on_record_serial(self, port: str, baudrate: int):
-        self._start_session(SerialSource(port, baudrate))
+    def _on_record_serial(self, port: str, baudrate: int, sample_rate: int):
+        self._start_session(SerialSource(port, sample_rate, baudrate))
 
 
     def _start_session(self, source):

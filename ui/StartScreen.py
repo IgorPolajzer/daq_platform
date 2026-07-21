@@ -8,7 +8,7 @@ from ui.SourceMenu import SourceMenu
 class StartScreen(QWidget):
     import_signal_requested = pyqtSignal(str)
     read_microphone_requested = pyqtSignal(object)
-    read_serial_requested = pyqtSignal(str, int)
+    read_serial_requested = pyqtSignal(str, int, int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -80,8 +80,8 @@ class StartScreen(QWidget):
         self.read_microphone_requested.emit(data)
 
 
-    def _emit_serial(self, port: str, baud_rate: int):
-        self.read_serial_requested.emit(port, baud_rate)
+    def _emit_serial(self, port: str, baud_rate: int, sample_rate: int):
+        self.read_serial_requested.emit(port, baud_rate, sample_rate)
 
 
     def _on_import_clicked(self):

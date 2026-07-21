@@ -2,15 +2,17 @@ import numpy as np
 import serial
 
 from data_types.Anotations import run_in_thread
+from data_types.constants import DEFAULT_BAUDRATE
 from sources.IDataSource import IDataSource
 from sources.constants import REQUESTED_BLOCKSIZE
 
 
 class SerialSource(IDataSource):
-    def __init__(self, port: str, baudrate: int = 115200, blocksize=REQUESTED_BLOCKSIZE, name = "Serial (USB)",
+    def __init__(self, port: str, sample_rate: int, baudrate: int = DEFAULT_BAUDRATE, blocksize=REQUESTED_BLOCKSIZE, name = "Serial (USB)",
                  dtype=np.float32):
         self.port = port
         self.baudrate = baudrate
+        self.sample_rate = sample_rate
         self.dtype = dtype
 
         self.channels = 1
@@ -36,7 +38,7 @@ class SerialSource(IDataSource):
                 data_block = np.empty(self._blocksize, dtype=self.dtype)
 
                 idx = 0
-                while idx == len(data_block):
+                while idx < len(data_block):
                     line = ser.readline().decode("utf-8", errors="ignore").strip()
                     if line:
                         parsed_value = self._parse_line(line)
@@ -56,6 +58,37 @@ class SerialSource(IDataSource):
             return int(array[0]), int(array[1])
         except Exception as e:
             return None
+
+
+    def calculate_sampling_rate(self) :
+        deltas = self.calculate_delta_t()
+        median_dt_us = float(np.median(deltas))
+        return int(1_000_000.0 / median_dt_us)  # micros() -> Hz
+
+
+    def calculate_jitter(self):
+        deltas = self.calculate_delta_t()
+        return float(np.std(deltas))
+
+
+    def calculate_delta_t(self):
+        with serial.Serial(self.port, self.baudrate, timeout=1) as ser:
+            timestamps = np.empty(self._blocksize, dtype=np.uint32)
+
+            idx = 0
+            while idx < self._blocksize:
+                line = ser.readline().decode("ascii", errors="ignore").strip()
+                if not line:
+                    continue
+                parsed = self._parse_line(line)
+                if parsed is None:
+                    continue
+                timestamps[idx] = np.uint32(parsed[0])
+                idx += 1
+
+            deltas = np.diff(timestamps)  # uint32 arithmetic: rollover cancels
+            return deltas[deltas > 0]  # drop any pathological zero/invalid
+
 
 
     @property

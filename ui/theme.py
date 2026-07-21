@@ -99,6 +99,11 @@ QPushButton#secondaryButton:pressed {{
     background-color: {Colors.ACCENT_TINT_PRESSED};
 }}
 
+QPushButton#computeButton {{
+    font-size: 11px;
+    padding: 4px 12px;
+}}
+
 QToolBar {{
     background-color: {Colors.SURFACE};
     border: none;
