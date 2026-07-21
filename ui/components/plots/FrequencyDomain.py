@@ -19,9 +19,10 @@ class FrequencyDomain(IPlotView):
 
         self._curve = self._plot_widget.plot(pen=Colors.ACCENT)
 
-        self._rate_label = QLabel(f"Frequency resolution: {self._sample_rate / self._fft_size:.0f} Hz")
+        self._rate_label = QLabel("Frequency resolution: ..")
         self._rate_label.setObjectName("caption")
         self._info_row.addWidget(self._rate_label)
+        self._update_rate_label()
 
         # Window preview.
         self._window_inset = WindowInset(self._plot_widget)
@@ -47,6 +48,12 @@ class FrequencyDomain(IPlotView):
         self._fft_size = fft_size
         self._freq_axis = np.fft.rfftfreq(self._fft_size, d=1.0 / self._sample_rate)
         self._rebuild_window()
+        self._update_rate_label()
+
+
+    def _update_rate_label(self):
+        resolution = self._sample_rate / self._fft_size
+        self._rate_label.setText(f"Frequency resolution: {resolution:.3g} Hz")
 
 
     def set_window(self, window: WindowFunction):
