@@ -6,6 +6,7 @@ import numpy as np
 import opendaq as daq
 
 from data_types.Anotations import run_in_thread
+from data_types.SourceStatus import SourceStatus
 from data_types.opendaq.OpenDaqDeviceInfo import OpenDaqDeviceInfo
 from data_types.opendaq.OpenDaqSignalInfo import OpenDaqSignalInfo
 from sources.IDataSource import IDataSource
@@ -31,6 +32,7 @@ class OpenDaqSource(IDataSource):
 
         # Set when the read thread fails.
         self.error: str | None = None
+        self._status = SourceStatus.CONNECTED
 
         connection_string = device if isinstance(device, str) else device.connection_string
         self._device = self._connect(connection_string)
@@ -140,15 +142,9 @@ class OpenDaqSource(IDataSource):
     def close(self) -> None:
         """Stop and disconnect from the device. The source can't be used after this."""
         self.stop()
-
-        if self._device is not None:
-            try:
-                self.instance().remove_device(self._device)
-            except RuntimeError as e:
-                logger.warning("Removing the openDAQ device failed: %s", e)
-            self._device = None
-            self._signals = []
-            self._signal = None
+        self._remove_device()
+        self._signals = []
+        self._signal = None
 
 
     @property
@@ -156,14 +152,17 @@ class OpenDaqSource(IDataSource):
         return self._running
 
 
+    @property
+    def status(self) -> SourceStatus:
+        return self._status
+
+
     @run_in_thread
     def _read_loop(self, on_data):
-        reader = self._reader
-
         while self._running:
             try:
-                data_block, status = reader.read(OPENDAQ_READ_BLOCKSIZE, OPENDAQ_READ_TIMEOUT_MS,
-                                                 return_status=True)
+                data_block, status = self._reader.read(OPENDAQ_READ_BLOCKSIZE, OPENDAQ_READ_TIMEOUT_MS,
+                                                       return_status=True)
             except RuntimeError as e:
                 self._fail(f"Reading {self.signal_name} failed: {e}")
                 return
@@ -173,7 +172,7 @@ class OpenDaqSource(IDataSource):
                 self._fail(f"Reader for {self.signal_name} became invalid")
                 return
 
-            # Descriptor changed. The views can't handle a new rate.
+            # Descriptor changed (also re-sent after a reconnect). The views can't handle a new rate.
             if status.read_status == daq.ReadStatus.Event:
                 new_rate = self._read_sample_rate(self._signal)
                 if new_rate != self.sample_rate:
@@ -181,13 +180,40 @@ class OpenDaqSource(IDataSource):
                     return
 
             if len(data_block) > 0:
+                self._status = SourceStatus.CONNECTED
                 on_data(data_block)
+                continue
+
+            # No data: the SDK reconnects by itself. We only report it, or stop if it gives up.
+            connection = self._connection_status()
+            if connection == "Reconnecting":
+                self._status = SourceStatus.RECONNECTING
+            elif connection == "Unrecoverable":
+                self._fail(f"Lost the connection to {self.device_name}. Start reading again.")
+                return
 
 
     def _fail(self, message: str):
         logger.error(message)
         self.error = message
         self._running = False
+
+
+    def _connection_status(self) -> str:
+        # "Connected", "Reconnecting" or "Unrecoverable". Local devices have no such status.
+        statuses = dict(self._device.connection_status_container.statuses.items())
+        config = statuses.get("ConfigurationStatus")
+        return config.name if config is not None else "Connected"
+
+
+    def _remove_device(self):
+        if self._device is None:
+            return
+        try:
+            self.instance().remove_device(self._device)
+        except RuntimeError as e:
+            logger.warning("Removing the openDAQ device failed: %s", e)
+        self._device = None
 
 
     def _connect(self, connection_string: str) -> daq.IDevice:

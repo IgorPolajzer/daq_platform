@@ -5,6 +5,7 @@ from PyQt6.QtCore import QTimer, pyqtSignal, Qt
 from PyQt6.QtWidgets import QMainWindow, QWidget, QGridLayout, QFileDialog
 
 from core.RingBuffer import RingBuffer
+from data_types.SourceStatus import SourceStatus
 from sources.IDataSource import IDataSource
 from ui.components.controls.ControlPanel import ControlPanel
 from ui.components.plots.FrequencyDomain import FrequencyDomain
@@ -130,4 +131,12 @@ class MainWindow(QMainWindow):
         overflow_count = self._source.input_overflow
 
         self.updated_metrics.emit(int(actual_rate), int(fill_percent), int(overflow_count))
+
+        # Connection state.
+        if self._source.error:
+            self.statusBar().showMessage(f"Stopped: {self._source.error}")
+        elif self._source.status != SourceStatus.CONNECTED:
+            self.statusBar().showMessage(f"{self._source.status.value}...")
+        else:
+            self.statusBar().clearMessage()
 

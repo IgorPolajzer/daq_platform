@@ -2,6 +2,8 @@ from abc import ABC, abstractmethod
 from typing import Callable
 import numpy as np
 
+from data_types.SourceStatus import SourceStatus
+
 
 class IDataSource(ABC):
     sample_rate: float
@@ -9,6 +11,7 @@ class IDataSource(ABC):
     channels: int
     name: str
     input_overflow = 0
+    error: str | None = None  # Why the source stopped on its own.
 
     def start(self, on_data: Callable[[np.ndarray], None]) -> None:
         """Begin streaming. Raises on failure."""
@@ -19,6 +22,11 @@ class IDataSource(ABC):
     def close(self) -> None:
         """Stop and release the source for good (e.g. disconnect a device). Idempotent."""
         self.stop()
+
+    @property
+    def status(self) -> SourceStatus:
+        """Connection state, for sources that can lose their device."""
+        return SourceStatus.CONNECTED
 
     def calculate_sampling_rate(self):
         """Calculate the sampling rate."""

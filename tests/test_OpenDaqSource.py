@@ -6,12 +6,15 @@ import os
 import sys
 import threading
 import time
+import types
 import unittest
 
 import numpy as np
+import opendaq as daq
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from data_types.SourceStatus import SourceStatus  # noqa: E402
 from sources.OpenDaqSource import OpenDaqSource  # noqa: E402
 
 REF_DEVICE = "daqref://device0"
@@ -162,6 +165,54 @@ class TestStreaming(unittest.TestCase):
 
         self.source.start(on_data)
         self.assertTrue(done.wait(3.0))
+
+
+class EmptyReader:
+    """Stands in for the StreamReader once, as if the connection had dropped."""
+
+    def read(self, _count, timeout_ms, return_status=False):
+        time.sleep(timeout_ms / 1000)
+        return np.empty(0, dtype=np.float32), types.SimpleNamespace(valid=True, read_status=daq.ReadStatus.Ok)
+
+
+def wait_for(condition, timeout=5.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if condition():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+class TestConnectionStatus(unittest.TestCase):
+    """The SDK reconnects by itself. The source only reports it, or stops if the SDK gives up."""
+
+    def setUp(self):
+        self.source = OpenDaqSource(REF_DEVICE)
+        self.source.select_signal("AI0")
+        self.source.start(Collector())
+        time.sleep(0.3)
+
+    def tearDown(self):
+        self.source.close()
+
+    def lose_connection(self, status: str):
+        self.source._connection_status = lambda: status
+        self.source._reader = EmptyReader()
+
+    def test_connected_while_data_flows(self):
+        self.assertEqual(self.source.status, SourceStatus.CONNECTED)
+
+    def test_reports_reconnecting(self):
+        self.lose_connection("Reconnecting")
+        self.assertTrue(wait_for(lambda: self.source.status == SourceStatus.RECONNECTING))
+        self.assertTrue(self.source.is_running)
+
+    def test_stops_with_error_when_sdk_gives_up(self):
+        self.lose_connection("Unrecoverable")
+        self.assertTrue(wait_for(lambda: not self.source.is_running))
+        self.assertIn("Lost the connection", self.source.error)
+
 
 
 class TestConnectErrors(unittest.TestCase):

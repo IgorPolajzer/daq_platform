@@ -5,6 +5,7 @@ import time
 import numpy as np
 
 from core.RingBuffer import RingBuffer
+from data_types.SourceStatus import SourceStatus
 from data_types.constants import BUFFER_SECONDS
 from sources.OpenDaqSource import OpenDaqSource
 
@@ -65,13 +66,19 @@ def print_stats(source: OpenDaqSource, buffer: RingBuffer) -> None:
         now = time.monotonic()
         total = buffer.total_written
 
-        rate = (total - last_total) / (now - last_time)
-        block = buffer.read_latest(int(source.sample_rate * STATS_INTERVAL_S))
+        new_samples = total - last_total
+        rate = new_samples / (now - last_time)
         last_total, last_time = total, now
 
-        if len(block) == 0:
+        if source.status != SourceStatus.CONNECTED:
+            print(f"  {source.status.value}...")
+            continue
+        if new_samples == 0:
             print("  no data")
             continue
+
+        # Only this interval's samples, not older data still in the buffer.
+        block = buffer.read_latest(new_samples)
 
         rms = np.sqrt(np.mean(block.astype(np.float64) ** 2))
         peak = np.max(np.abs(block))
@@ -98,6 +105,8 @@ def plot(source: OpenDaqSource, buffer: RingBuffer) -> None:
     ax.grid(True)
 
     def update(_frame):
+        status = "" if source.status == SourceStatus.CONNECTED else f" ({source.status.value}...)"
+        ax.set_title(source.name + status)
         data = buffer.read_latest(n)
         line.set_data(t[n - len(data):], data)
         if len(data):
