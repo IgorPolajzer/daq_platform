@@ -14,3 +14,13 @@ SERIAL_PROTOCOL_DELIMITER = ","
 
 # Deadline for refreshing the plots even if the block isnt ucrretnly full.
 EMIT_DEADLINE = 0.01
+
+# --- openDAQ ---
+
+OPENDAQ_NETWORK_PROTOCOL = "OpenDAQNativeConfiguration"
+
+# Upper bound on samples per read.
+OPENDAQ_READ_BLOCKSIZE = 4096
+
+# Read timeout.
+OPENDAQ_READ_TIMEOUT_MS = 100
