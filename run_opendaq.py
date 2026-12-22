@@ -58,6 +58,10 @@ def choose_signal(source: OpenDaqSource) -> None:
 
 def print_stats(source: OpenDaqSource, buffer: RingBuffer) -> None:
     print("Reading. Press Ctrl+C to stop.")
+    unit = f"[{source.unit}]" if source.unit else ""
+    header = (f"  {'min ' + unit:>14}  {'max ' + unit:>14}  {'RMS ' + unit:>14}  {'peak ' + unit:>14}"
+              f"  {'rate [S/s]':>10}")
+    show_header = True
     last_total = buffer.total_written
     last_time = time.monotonic()
 
@@ -72,9 +76,11 @@ def print_stats(source: OpenDaqSource, buffer: RingBuffer) -> None:
 
         if source.status != SourceStatus.CONNECTED:
             print(f"  {source.status.value}...")
+            show_header = True
             continue
         if new_samples == 0:
             print("  no data")
+            show_header = True
             continue
 
         # Only this interval's samples, not older data still in the buffer.
@@ -82,7 +88,11 @@ def print_stats(source: OpenDaqSource, buffer: RingBuffer) -> None:
 
         rms = np.sqrt(np.mean(block.astype(np.float64) ** 2))
         peak = np.max(np.abs(block))
-        print(f"  RMS {rms:10.5f} {source.unit:6} peak {peak:10.5f} {source.unit:6} rate {rate:8.0f} S/s")
+        # Column names again after status lines, so the numbers stay readable.
+        if show_header:
+            print(header)
+            show_header = False
+        print(f"  {block.min():14.5f}  {block.max():14.5f}  {rms:14.5f}  {peak:14.5f}  {rate:10.0f}")
 
 
 def plot(source: OpenDaqSource, buffer: RingBuffer) -> None:
