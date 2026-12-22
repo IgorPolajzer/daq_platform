@@ -16,6 +16,10 @@ class IDataSource(ABC):
     def stop(self) -> None:
         """Idempotent. Returns only when no more callbacks will fire."""
 
+    def close(self) -> None:
+        """Stop and release the source for good (e.g. disconnect a device). Idempotent."""
+        self.stop()
+
     def calculate_sampling_rate(self):
         """Calculate the sampling rate."""
 

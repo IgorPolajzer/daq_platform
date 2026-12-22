@@ -88,7 +88,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         self._timer.stop()
-        self._source.stop()
+        self._source.close()
         super().closeEvent(event)
 
 

@@ -9,6 +9,7 @@ class StartScreen(QWidget):
     import_signal_requested = pyqtSignal(str)
     read_microphone_requested = pyqtSignal(object)
     read_serial_requested = pyqtSignal(str, int, int)
+    read_opendaq_requested = pyqtSignal(object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -72,6 +73,7 @@ class StartScreen(QWidget):
 
         source_menu.microphone_selected.connect(self._emit_microphone)
         source_menu.serial_selected.connect(self._emit_serial)
+        source_menu.opendaq_selected.connect(self.read_opendaq_requested.emit)
 
         source_menu.exec()
 

@@ -22,6 +22,7 @@ class AppController:
         self._start_screen.import_signal_requested.connect(self._on_import)
         self._start_screen.read_microphone_requested.connect(self._on_record_microphone)
         self._start_screen.read_serial_requested.connect(self._on_record_serial)
+        self._start_screen.read_opendaq_requested.connect(self._start_session)
 
         self._window = None
 
