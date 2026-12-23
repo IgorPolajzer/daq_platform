@@ -26,7 +26,7 @@ Sources push samples into the ring buffer; each view pulls the latest samples it
 - FFT view with selectable size and window function
 - Spectrogram (STFT) view with configurable window, overlap, and NFFT
 - Live control panel for all of the above
-- CSV export of the buffered signal
+- CSV export of the buffered signal, with relative or absolute (UTC) time
 - Real-time acquisition metrics: measured sample rate, buffer usage, overflow count
 
 ## openDAQ devices

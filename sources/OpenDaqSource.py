@@ -1,10 +1,12 @@
 import logging
+from fractions import Fraction
 import threading
 from typing import Callable
 
 import numpy as np
 import opendaq as daq
 
+from core.Timestamps import NS_PER_SECOND
 from data_types.Anotations import run_in_thread
 from data_types.SourceStatus import SourceStatus
 from data_types.opendaq.OpenDaqDeviceInfo import OpenDaqDeviceInfo
@@ -29,6 +31,7 @@ class OpenDaqSource(IDataSource):
         self._reader = None
         self._device = None
         self._signal = None
+        self._time_base = None
 
         # Set when the read thread fails.
         self.error: str | None = None
@@ -111,18 +114,21 @@ class OpenDaqSource(IDataSource):
             raise ValueError(f"Signal {chosen.name} has no constant sample rate and can't be read")
 
         self._signal = chosen
+        self._time_base = self._read_time_base(chosen)
+        self.has_absolute_time = bool(str(chosen.domain_signal.descriptor.origin or ""))
         self.sample_rate = sample_rate
         self.signal_name = str(chosen.name)
         self.unit = self._read_unit(chosen)
         self.name = f"openDAQ {self.device_name} - {self.signal_name}"
 
 
-    def start(self, on_data: Callable[[np.ndarray], None]) -> None:
+    def start(self, on_data: Callable[[np.ndarray, np.ndarray], None]) -> None:
         if self._signal is None:
             raise RuntimeError("Select a signal before starting")
 
         # Fresh reader, so data from while stopped isn't replayed.
         self._reader = daq.StreamReader(self._signal, value_type=daq.SampleType.Float32,
+                                        domain_type=daq.SampleType.Int64,
                                         timeout_type=daq.ReadTimeoutType.Any)
         self.error = None
         self._running = True
@@ -161,8 +167,9 @@ class OpenDaqSource(IDataSource):
     def _read_loop(self, on_data):
         while self._running:
             try:
-                data_block, status = self._reader.read(OPENDAQ_READ_BLOCKSIZE, OPENDAQ_READ_TIMEOUT_MS,
-                                                       return_status=True)
+                data_block, ticks, status = self._reader.read_with_domain(OPENDAQ_READ_BLOCKSIZE,
+                                                                          OPENDAQ_READ_TIMEOUT_MS,
+                                                                          return_status=True)
             except RuntimeError as e:
                 self._fail(f"Reading {self.signal_name} failed: {e}")
                 return
@@ -178,10 +185,11 @@ class OpenDaqSource(IDataSource):
                 if new_rate != self.sample_rate:
                     self._fail(f"Sample rate changed from {self.sample_rate:g} Hz to {new_rate} Hz")
                     return
+                self._time_base = self._read_time_base(self._signal)
 
             if len(data_block) > 0:
                 self._status = SourceStatus.CONNECTED
-                on_data(data_block)
+                on_data(data_block, self._to_ns(ticks))
                 continue
 
             # No data: the SDK reconnects by itself. We only report it, or stop if it gives up.
@@ -249,6 +257,24 @@ class OpenDaqSource(IDataSource):
         resolution = descriptor.tick_resolution
         delta = rule.parameters["delta"]
         return resolution.denominator / (resolution.numerator * delta)
+
+
+    def _to_ns(self, ticks: np.ndarray) -> np.ndarray:
+        origin_ns, ns_per_tick, denominator = self._time_base
+        # Split, so ticks * ns_per_tick can't overflow int64.
+        whole, rest = np.divmod(ticks, denominator)
+        return origin_ns + whole * ns_per_tick + rest * ns_per_tick // denominator
+
+
+    @staticmethod
+    def _read_time_base(signal) -> tuple[int, int, int]:
+        # Time = origin + ticks * tick_resolution.
+        descriptor = signal.domain_signal.descriptor
+        origin = str(descriptor.origin or "").rstrip("Z")
+        origin_ns = int(np.datetime64(origin, "ns").astype(np.int64)) if origin else 0
+        resolution = descriptor.tick_resolution
+        ns_per_tick = Fraction(int(resolution.numerator) * NS_PER_SECOND, int(resolution.denominator))
+        return origin_ns, ns_per_tick.numerator, ns_per_tick.denominator
 
 
     @staticmethod

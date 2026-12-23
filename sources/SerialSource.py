@@ -3,6 +3,7 @@ import time
 import numpy as np
 import serial
 
+from core.DeviceClock import DeviceClock
 from data_types.Anotations import run_in_thread
 from data_types.constants import DEFAULT_BAUDRATE
 from sources.IDataSource import IDataSource
@@ -40,10 +41,13 @@ class SerialSource(IDataSource):
     @run_in_thread
     def _read_serial(self, on_data):
         last_emit = time.monotonic()
+        # Device micros() (32-bit, wraps every ~71 min), anchored to the PC clock at the first sample.
+        clock = DeviceClock()
 
         with serial.Serial(self.port, self.baudrate, timeout=1) as ser:
             while self._reading:
                 data_block = np.empty(self._blocksize, dtype=self.dtype)
+                time_block = np.empty(self._blocksize, dtype=np.int64)
 
                 idx = 0
                 while idx < len(data_block) and self._reading:
@@ -59,15 +63,16 @@ class SerialSource(IDataSource):
                         deadline_passed = (time.monotonic() - last_emit >= EMIT_DEADLINE) and idx > 0
 
                         if deadline_passed:
-                            on_data(data_block[:idx].copy())
+                            on_data(data_block[:idx].copy(), time_block[:idx].copy())
                             idx = 0
                             last_emit = time.monotonic()
 
                         data_block[idx] = parsed_value[1]
+                        time_block[idx] = clock.to_ns(parsed_value[0])
                         idx += 1
 
                 if idx == len(data_block):
-                    on_data(data_block)
+                    on_data(data_block, time_block)
 
 
     def _parse_line(self, line):

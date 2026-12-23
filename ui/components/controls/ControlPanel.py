@@ -1,7 +1,9 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QComboBox, QFormLayout, QLabel, QProgressBar, QPushButton, QSlider, QTabWidget, QVBoxLayout, QWidget, )
+    QComboBox, QFormLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSlider, QTabWidget, QVBoxLayout,
+    QWidget, )
 
+from data_types.ExportTime import ExportTime
 from data_types.WindowFunction import WindowFunction
 from data_types.constants import INIT_DISPLAY_SECONDS, BUFFER_SECONDS
 from ui.components.controls.constants import FFT_SIZES
@@ -18,13 +20,14 @@ class ControlPanel(QWidget):
     stft_window_length_changed = pyqtSignal(int)
     stft_nfft_changed = pyqtSignal(int)
     stft_overlap_changed = pyqtSignal(int)
-    export_csv_clicked = pyqtSignal(bool)
+    export_csv_clicked = pyqtSignal(ExportTime)
 
-    def __init__(self, buffer, parent: "MainWindow"):
+    def __init__(self, buffer, parent: "MainWindow", absolute_time_available: bool = True):
         super().__init__(parent)
         self.setObjectName("panel")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._buffer = buffer
+        self._absolute_time_available = absolute_time_available
 
         # Tabs.
         tabs = QTabWidget()
@@ -170,14 +173,26 @@ class ControlPanel(QWidget):
         tab = QWidget()
         layout = QVBoxLayout(tab)
 
+        # Time column of the export. Absolute only if the source has real clock times.
+        time_mode = QComboBox()
+        for mode in ExportTime:
+            time_mode.addItem(mode.value, mode)
+
+        if not self._absolute_time_available:
+            time_mode.model().item(time_mode.findData(ExportTime.ABSOLUTE)).setEnabled(False)
+
         export_button = QPushButton("Export CSV")
-        export_button.clicked.connect(self.export_csv_clicked)
+        export_button.clicked.connect(lambda: self.export_csv_clicked.emit(time_mode.currentData()))
+
+        export_row = QHBoxLayout()
+        export_row.addWidget(time_mode)
+        export_row.addWidget(export_button)
 
         note = QLabel("This will export a CSV of the signal snapshot which is currently in the buffer.")
         note.setObjectName("caption")
         note.setWordWrap(True)
 
-        layout.addWidget(export_button)
+        layout.addLayout(export_row)
         layout.addWidget(note)
         layout.addStretch()
 

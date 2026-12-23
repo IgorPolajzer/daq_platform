@@ -2,6 +2,7 @@ import time
 
 import numpy as np
 
+from core.Timestamps import NS_PER_SECOND, linear_timestamps
 from data_types.Anotations import run_in_thread
 from data_types.FileType import FileType
 from sources.IDataSource import IDataSource
@@ -12,6 +13,8 @@ from sources.constants import REQUESTED_BLOCKSIZE
 
 
 class FileSource(IDataSource):
+    # Times count from the start of the file.
+    has_absolute_time = False
 
     def __init__(self, file_path: str, dtype=np.float32):
         self.file_path = file_path
@@ -50,7 +53,8 @@ class FileSource(IDataSource):
                 if data_block.ndim > 1:
                     data_block = data_block[:, 0] # Every row, first column.
 
-                on_data(data_block)
+                start = self._position * NS_PER_SECOND // int(self.sample_rate)
+                on_data(data_block, linear_timestamps(start, len(data_block), self.sample_rate))
                 self._position += len(data_block)
 
                 # Sleep for the duration of the read block.

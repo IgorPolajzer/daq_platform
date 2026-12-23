@@ -5,6 +5,8 @@ from PyQt6.QtCore import QTimer, pyqtSignal, Qt
 from PyQt6.QtWidgets import QMainWindow, QWidget, QGridLayout, QFileDialog
 
 from core.RingBuffer import RingBuffer
+from core.Timestamps import NS_PER_SECOND
+from data_types.ExportTime import ExportTime
 from data_types.SourceStatus import SourceStatus
 from sources.IDataSource import IDataSource
 from ui.components.controls.ControlPanel import ControlPanel
@@ -35,7 +37,7 @@ class MainWindow(QMainWindow):
         time_domain = TimeDomain(buffer, source.sample_rate)
         frequency_domain = FrequencyDomain(buffer, source.sample_rate)
         spectrogram = Spectrogram(buffer, source.sample_rate)
-        control_panel = ControlPanel(buffer, parent=self)
+        control_panel = ControlPanel(buffer, parent=self, absolute_time_available=source.has_absolute_time)
 
         # Connect the control panel.
         control_panel.time_domain_changed.connect(time_domain.set_display_seconds)
@@ -93,12 +95,11 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
 
-    def export_csv(self):
+    def export_csv(self, time_mode: ExportTime):
         self._timer.stop()
         self._source.stop()
 
-        data = self._buffer.read_latest(self._buffer.total_written)
-        time_axis = np.arange(len(data)) / self._source.sample_rate
+        data, timestamps = self._buffer.read_latest_with_time(self._buffer.total_written)
 
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         path, _ = QFileDialog.getSaveFileName(
@@ -108,9 +109,19 @@ class MainWindow(QMainWindow):
             "CSV Files (*.csv)"
         )
 
-        if path != "":
-            np.savetxt(path, np.column_stack((time_axis, data)),
-                       delimiter=',', header='time_s,amplitude', comments='')
+        if path != "" and len(data) > 0:
+            values = np.char.mod("%.7g", data)
+
+            if time_mode is ExportTime.ABSOLUTE:
+                time_column = np.datetime_as_string(timestamps.astype("datetime64[ns]"), unit="us", timezone="UTC")
+                header = "time_utc,amplitude"
+            else:
+                # Seconds from the first sample. Gaps (e.g. a reconnect) show as jumps.
+                time_column = np.char.mod("%.6f", (timestamps - timestamps[0]) / NS_PER_SECOND)
+                header = "time_s,amplitude"
+
+            np.savetxt(path, np.column_stack((time_column, values)), fmt="%s",
+                       delimiter=",", header=header, comments="")
 
 
         self._source.start(self._buffer.write)

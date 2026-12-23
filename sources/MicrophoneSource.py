@@ -1,3 +1,4 @@
+from core.Timestamps import NS_PER_SECOND, linear_timestamps, now_ns
 from sources.IDataSource import IDataSource
 import sounddevice as sd
 
@@ -26,11 +27,18 @@ class MicrophoneSource(IDataSource):
 
 
     def start(self, on_data):
+        start_ns = now_ns()
+        samples_read = 0
+
         def callback(indata, frames, time_info, status):
+            nonlocal samples_read
             if status.input_overflow:
                 self.input_overflow += 1
+
             data_block = indata[:, 0].copy()
-            on_data(data_block)
+            start = start_ns + samples_read * NS_PER_SECOND // int(self.sample_rate)
+            samples_read += len(data_block)
+            on_data(data_block, linear_timestamps(start, len(data_block), self.sample_rate))
 
         self._stream = sd.InputStream(
             device=self.device,

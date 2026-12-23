@@ -27,11 +27,13 @@ class Collector:
 
     def __init__(self):
         self.blocks = []
+        self.timestamps = []
         self.lock = threading.Lock()
 
-    def __call__(self, block):
+    def __call__(self, block, timestamps):
         with self.lock:
             self.blocks.append(block)
+            self.timestamps.append(timestamps)
 
     @property
     def samples(self):
@@ -128,6 +130,22 @@ class TestStreaming(unittest.TestCase):
         self.assertLess(collector.samples, 2.6 * REF_RATE)
         self.assertIsNone(self.source.error)
 
+    def test_timestamps_are_absolute_and_evenly_spaced(self):
+        collector = Collector()
+        self.source.start(collector)
+        time.sleep(1.0)
+        self.source.stop()
+
+        for block, stamps in zip(collector.blocks, collector.timestamps):
+            self.assertEqual(stamps.dtype, np.int64)
+            self.assertEqual(len(stamps), len(block))
+
+        stamps = np.concatenate(collector.timestamps)
+        np.testing.assert_array_equal(np.diff(stamps), int(1e9 / REF_RATE))
+        # The reference device's clock is the PC's: within a few seconds of now.
+        self.assertLess(abs(stamps[-1] - time.time_ns()), 5e9)
+        self.assertTrue(self.source.has_absolute_time)
+
     def test_no_callbacks_after_stop(self):
         collector = Collector()
         self.source.start(collector)
@@ -159,7 +177,7 @@ class TestStreaming(unittest.TestCase):
     def test_stop_from_inside_callback_does_not_deadlock(self):
         done = threading.Event()
 
-        def on_data(_block):
+        def on_data(_block, _timestamps):
             self.source.stop()
             done.set()
 
@@ -170,9 +188,10 @@ class TestStreaming(unittest.TestCase):
 class EmptyReader:
     """Stands in for the StreamReader once, as if the connection had dropped."""
 
-    def read(self, _count, timeout_ms, return_status=False):
+    def read_with_domain(self, _count, timeout_ms, return_status=False):
         time.sleep(timeout_ms / 1000)
-        return np.empty(0, dtype=np.float32), types.SimpleNamespace(valid=True, read_status=daq.ReadStatus.Ok)
+        return (np.empty(0, dtype=np.float32), np.empty(0, dtype=np.int64),
+                types.SimpleNamespace(valid=True, read_status=daq.ReadStatus.Ok))
 
 
 def wait_for(condition, timeout=5.0):
